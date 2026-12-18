@@ -21,7 +21,6 @@
   * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
   body { background: var(--bg); color: var(--text); padding-bottom: 40px; }
 
-  /* Header */
   header {
     background: var(--primary); color: #fff; padding: 12px 16px;
     position: sticky; top: 0; z-index: 1000; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
@@ -40,7 +39,6 @@
   .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
   .btn-sm { padding: 4px 8px; font-size: 12px; }
 
-  /* Slider */
   .slider-wrap { max-width: 1200px; margin: 10px auto; position: relative; overflow: hidden; border-radius: 6px; background: #000; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
   .slides { display: flex; transition: transform 0.5s ease-in-out; }
   .slide-item { min-width: 100%; position: relative; display: flex; justify-content: center; align-items: center; background: #111; }
@@ -48,12 +46,10 @@
   .slide-nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.85); color: #000; border: none; padding: 10px 14px; cursor: pointer; font-size: 18px; border-radius: 50%; }
   .slide-prev { left: 10px; } .slide-next { right: 10px; }
 
-  /* Category Bar */
   .cat-bar { max-width: 1200px; margin: 10px auto; background: #fff; padding: 10px; display: flex; gap: 8px; overflow-x: auto; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
   .cat-chip { padding: 6px 14px; background: #f1f3f6; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; border: 1px solid transparent; }
   .cat-chip.active { background: var(--primary); color: #fff; }
 
-  /* Product Grid (Flipkart Style) */
   .container { max-width: 1200px; margin: 12px auto; padding: 0 10px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 12px; }
   .p-card { background: #fff; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,0.1); display: flex; flex-direction: column; transition: 0.2s; }
@@ -73,7 +69,6 @@
   .sz-badge { font-size: 11px; padding: 3px 7px; border: 1px solid #c2c2c2; border-radius: 3px; font-weight: 600; background: #fff; }
   .sz-badge.out { color: #b0b0b0; border-color: #e0e0e0; text-decoration: line-through; background: #fafafa; }
 
-  /* Admin Layout */
   .admin-nav { display: flex; flex-wrap: wrap; gap: 6px; background: var(--dark); padding: 10px; border-radius: 6px; margin-bottom: 14px; }
   .admin-tab { background: #2c3e50; color: #fff; padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 600; }
   .admin-tab.active { background: var(--accent); }
@@ -86,7 +81,6 @@
   .stat-val { font-size: 22px; font-weight: 800; margin-top: 4px; }
   .stat-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
 
-  /* Forms & Tables */
   .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
   .fg label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #444; }
   .fg input, .fg select, .fg textarea { width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
@@ -102,7 +96,6 @@
   .media-thumb img, .media-thumb video { width: 72px; height: 60px; object-fit: cover; border-radius: 2px; }
   .media-thumb-btns { display: flex; justify-content: space-between; margin-top: 2px; }
 
-  /* Barcode Print A4 (4 x 14 = 56 labels) */
   #printArea { display: none; }
   @media print {
     body * { visibility: hidden; }
@@ -123,6 +116,7 @@
   }
   .hidden { display: none !important; }
   .scanner-box { max-width: 360px; margin: 10px auto; border: 2px solid var(--primary); border-radius: 6px; overflow: hidden; }
+  .sync-badge { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: #ffe500; color: #000; font-weight: 700; margin-left: 6px; }
 </style>
 </head>
 <body>
@@ -134,6 +128,7 @@
       <input type="text" id="globalSearch" placeholder="Shoes, Chappal, Sandal khojein..." oninput="renderCustomerCatalog()">
     </div>
     <div id="adminSwitchArea" class="hidden">
+      <span id="syncStatus" class="sync-badge">Local</span>
       <button class="btn btn-accent" id="toggleModeBtn" onclick="toggleViewMode()">Customer View Dekhein</button>
     </div>
   </div>
@@ -178,7 +173,7 @@
     <button class="admin-tab" onclick="openTab('tabSupplier', this)">Supplier Khata</button>
     <button class="admin-tab" onclick="openTab('tabExpense', this)">Daily Kharcha</button>
     <button class="admin-tab" onclick="openTab('tabSlider', this)">Slider Upload</button>
-    <button class="admin-tab" onclick="openTab('tabSync', this)">Links & Sync</button>
+    <button class="admin-tab" onclick="openTab('tabSync', this)">Links & Live Sync</button>
   </div>
 
   <!-- 1. DASHBOARD -->
@@ -250,13 +245,14 @@
 
   <!-- 3. BIKRI & SCAN -->
   <div id="tabSales" class="panel">
-    <h3>Bikri Add / Camera Barcode Scan / Report</h3><br>
+    <h3>Bikri Add / Edit / Camera Barcode Scan / Report</h3><br>
     <div style="display:flex; gap:8px; margin-bottom:10px; flex-wrap:wrap;">
       <button class="btn btn-primary" onclick="startScanner('sale')">📷 Mobile Camera se Bikri Scan</button>
       <button class="btn btn-red" onclick="stopScanner()">Band Karein</button>
     </div>
     <div id="saleScannerWrap" class="scanner-box hidden"></div>
 
+    <input type="hidden" id="editSaleId">
     <div class="form-grid" style="background:#f9f9f9; padding:12px; border-radius:6px;">
       <div class="fg"><label>Product (Manual ya Dropdown)</label><input list="prodDataList" id="saleProdName" onchange="fillSalePrice()" placeholder="Product chunein ya likhein"></div>
       <datalist id="prodDataList"></datalist>
@@ -265,7 +261,10 @@
       <div class="fg"><label>Bikri Rate (Bargaining change)</label><input type="number" id="salePrice"></div>
       <div class="fg"><label>Payment Mode</label><select id="saleMode"><option>Cash</option><option>UPI</option><option>Udhar</option></select></div>
       <div class="fg"><label>Customer Name (Optional)</label><input type="text" id="saleCust" placeholder="Naam"></div>
-      <div class="fg" style="display:flex; align-items:flex-end;"><button class="btn btn-green" style="width:100%;" onclick="addSale()">+ Bikri Add Karein</button></div>
+      <div class="fg" style="display:flex; align-items:flex-end; gap:4px;">
+        <button class="btn btn-green" id="saleSaveBtn" style="flex:1;" onclick="addOrUpdateSale()">+ Bikri Add</button>
+        <button class="btn btn-outline hidden" id="saleCancelBtn" onclick="resetSaleForm()">×</button>
+      </div>
     </div>
 
     <hr style="margin:18px 0;">
@@ -333,14 +332,18 @@
 
   <!-- 6. UDHAR KHATA -->
   <div id="tabUdhar" class="panel">
-    <h3>Udhar Khata</h3><br>
+    <h3>Udhar Khata (Add / Edit / Delete)</h3><br>
+    <input type="hidden" id="editUdharId">
     <div class="form-grid">
       <div class="fg"><label>Customer Name</label><input type="text" id="uName"></div>
       <div class="fg"><label>Mobile</label><input type="text" id="uMob"></div>
       <div class="fg"><label>Amount (₹)</label><input type="number" id="uAmt"></div>
       <div class="fg"><label>Type</label><select id="uType"><option value="Udhar">Udhar Diya (+)</option><option value="Jama">Jama Mila (-)</option></select></div>
       <div class="fg"><label>Note</label><input type="text" id="uNote"></div>
-      <div class="fg" style="display:flex; align-items:flex-end;"><button class="btn btn-green" onclick="addUdhar()">Save Entry</button></div>
+      <div class="fg" style="display:flex; align-items:flex-end; gap:4px;">
+        <button class="btn btn-green" id="udharSaveBtn" style="flex:1;" onclick="addOrUpdateUdhar()">Save Entry</button>
+        <button class="btn btn-outline hidden" id="udharCancelBtn" onclick="resetUdharForm()">×</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table><thead><tr><th>Date</th><th>Name</th><th>Mobile</th><th>Type</th><th>Amount</th><th>Note</th><th>Action</th></tr></thead><tbody id="udharList"></tbody></table>
@@ -349,13 +352,17 @@
 
   <!-- 7. SUPPLIER KHATA -->
   <div id="tabSupplier" class="panel">
-    <h3>Supplier Khata</h3><br>
+    <h3>Supplier Khata (Add / Edit / Delete)</h3><br>
+    <input type="hidden" id="editSupplierId">
     <div class="form-grid">
       <div class="fg"><label>Supplier Name</label><input type="text" id="sName"></div>
       <div class="fg"><label>Item / Bill Details</label><input type="text" id="sItem"></div>
       <div class="fg"><label>Amount (₹)</label><input type="number" id="sAmt"></div>
       <div class="fg"><label>Status</label><select id="sStatus"><option>Baki</option><option>Paid</option></select></div>
-      <div class="fg" style="display:flex; align-items:flex-end;"><button class="btn btn-green" onclick="addSupplier()">Save Supplier Entry</button></div>
+      <div class="fg" style="display:flex; align-items:flex-end; gap:4px;">
+        <button class="btn btn-green" id="supSaveBtn" style="flex:1;" onclick="addOrUpdateSupplier()">Save Entry</button>
+        <button class="btn btn-outline hidden" id="supCancelBtn" onclick="resetSupplierForm()">×</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table><thead><tr><th>Date</th><th>Supplier</th><th>Item</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead><tbody id="supplierList"></tbody></table>
@@ -364,11 +371,15 @@
 
   <!-- 8. DAILY KHARCHA -->
   <div id="tabExpense" class="panel">
-    <h3>Daily Kharcha</h3><br>
+    <h3>Daily Kharcha (Add / Edit / Delete)</h3><br>
+    <input type="hidden" id="editExpId">
     <div class="form-grid">
       <div class="fg"><label>Kharcha Detail</label><input type="text" id="eName" placeholder="Chai, Kiraya, Bijli"></div>
       <div class="fg"><label>Amount (₹)</label><input type="number" id="eAmt"></div>
-      <div class="fg" style="display:flex; align-items:flex-end;"><button class="btn btn-red" onclick="addExpense()">+ Kharcha Add</button></div>
+      <div class="fg" style="display:flex; align-items:flex-end; gap:4px;">
+        <button class="btn btn-red" id="expSaveBtn" style="flex:1;" onclick="addOrUpdateExpense()">+ Kharcha Add</button>
+        <button class="btn btn-outline hidden" id="expCancelBtn" onclick="resetExpForm()">×</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table><thead><tr><th>Date</th><th>Detail</th><th>Amount</th><th>Action</th></tr></thead><tbody id="expenseList"></tbody></table>
@@ -395,11 +406,21 @@
     <div class="media-preview-list" id="adminSlideList"></div>
   </div>
 
-  <!-- 10. LINKS & SYNC -->
+  <!-- 10. LINKS & GOOGLE SHEETS LIVE SYNC -->
   <div id="tabSync" class="panel">
     <h3>Customer & Admin Links</h3><br>
     <p><strong>Customer Link (Sirf Product, Photo, Rate):</strong> <span id="custLinkText" style="color:var(--primary); font-weight:700;"></span></p>
     <p style="margin-top:8px;"><strong>Admin Panel Link (Sirf aapke liye):</strong> <span id="adminLinkText" style="color:var(--accent); font-weight:700;"></span></p>
+
+    <hr style="margin:16px 0;">
+    <h3>Google Sheets Real-Time Live Sync</h3>
+    <p style="font-size:12px; color:#555; margin:6px 0;">Apne Apps Script ka Web App URL niche paste karein:</p>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+      <input type="text" id="gsUrlInput" placeholder="https://script.google.com/macros/s/....../exec" style="flex:1; min-width:260px; padding:8px; border:1px solid #ccc; border-radius:4px;">
+      <button class="btn btn-green" onclick="saveGsUrl()">Save URL & Sync</button>
+      <button class="btn btn-primary" onclick="pullFromGoogleSheet(true)">Pull Latest Data</button>
+    </div>
+
     <hr style="margin:16px 0;">
     <h4>Data Backup / Restore (JSON)</h4>
     <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
@@ -413,7 +434,13 @@
 <div id="printArea"></div>
 
 <script>
-const DB_KEY = 'DN_FOOTWEAR_DB_V1';
+const DB_KEY = 'DN_FOOTWEAR_DB_V2';
+const GS_URL_KEY = 'DN_FOOTWEAR_GS_URL';
+
+// Optional: Agar aap chahein to apna Google Sheet Web App URL yahan code me bhi hardcode kar sakte hain:
+const DEFAULT_GS_URL = ''; 
+
+let gsUrl = localStorage.getItem(GS_URL_KEY) || DEFAULT_GS_URL;
 let db = JSON.parse(localStorage.getItem(DB_KEY)) || {
   products: [
     {
@@ -427,9 +454,63 @@ let db = JSON.parse(localStorage.getItem(DB_KEY)) || {
     { type: 'image', ratio: '16/6', src: 'https://via.placeholder.com/1200x400/172337/ffe500?text=DN+FOOTWEAR+%26+SPORTS+-+BEST+OFFERS' }
   ]
 };
+
+function setSyncBadge(text, color='#ffe500') {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  el.innerText = text;
+  el.style.background = color;
+}
+
 function saveDB() {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
   refreshAll();
+  pushToGoogleSheet();
+}
+
+async function pushToGoogleSheet() {
+  if (!gsUrl) return;
+  setSyncBadge('Syncing...', '#fff3cd');
+  try {
+    await fetch(gsUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(db)
+    });
+    setSyncBadge('Synced ✓', '#a5d6a7');
+  } catch (err) {
+    setSyncBadge('Sync Err', '#ef9a9a');
+  }
+}
+
+async function pullFromGoogleSheet(showMsg = false) {
+  if (!gsUrl) return;
+  setSyncBadge('Loading...', '#fff3cd');
+  try {
+    const res = await fetch(gsUrl + '?t=' + Date.now());
+    const data = await res.json();
+    if (data && data.products) {
+      db = data;
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      refreshAll();
+      setSyncBadge('Live ✓', '#a5d6a7');
+      if (showMsg) alert('Google Sheet se latest data aa gaya!');
+    } else {
+      setSyncBadge('Empty', '#ffe500');
+    }
+  } catch (err) {
+    setSyncBadge('Offline', '#ef9a9a');
+  }
+}
+
+function saveGsUrl() {
+  gsUrl = document.getElementById('gsUrlInput').value.trim();
+  localStorage.setItem(GS_URL_KEY, gsUrl);
+  if (gsUrl) {
+    pushToGoogleSheet();
+    alert('Google Sheet URL save ho gaya! Ab sabhi changes live sync honge.');
+  }
 }
 
 const isAdminUrl = new URLSearchParams(window.location.search).get('admin') === 'true';
@@ -442,7 +523,6 @@ let bcQueue = [];
 let html5QrCode = null;
 const mediaIdxMap = {};
 
-// Init Mode
 window.onload = () => {
   if (isAdminUrl) {
     document.getElementById('adminSwitchArea').classList.remove('hidden');
@@ -450,12 +530,14 @@ window.onload = () => {
   const baseUrl = window.location.origin + window.location.pathname;
   document.getElementById('custLinkText').innerText = baseUrl;
   document.getElementById('adminLinkText').innerText = baseUrl + '?admin=true';
+  document.getElementById('gsUrlInput').value = gsUrl;
   const today = new Date().toISOString().split('T')[0];
   document.getElementById('repFrom').value = today;
   document.getElementById('repTo').value = today;
   buildSizeInputs();
   applyMode();
   refreshAll();
+  if (gsUrl) pullFromGoogleSheet(false);
   setInterval(() => { if(db.slides.length > 1) moveSlide(1); }, 4500);
 };
 
@@ -482,7 +564,6 @@ function openTab(id, el) {
   el.classList.add('active');
 }
 
-// File to Base64 helper
 function readFileBase64(file) {
   return new Promise((res, rej) => {
     const r = new FileReader();
@@ -684,13 +765,14 @@ function renderAdminStock() {
   }).join('');
 }
 
-// ================= SALES & BARCODE SCAN =================
+// ================= SALES (ADD / EDIT / DELETE / SCAN) =================
 function fillSalePrice() {
   const name = document.getElementById('saleProdName').value;
   const p = db.products.find(x => x.name === name);
   if (p) document.getElementById('salePrice').value = p.sell;
 }
-function addSale() {
+function addOrUpdateSale() {
+  const editId = document.getElementById('editSaleId').value;
   const name = document.getElementById('saleProdName').value.trim();
   const size = document.getElementById('saleSize').value.trim() || 'Free';
   const qty = Number(document.getElementById('saleQty').value) || 1;
@@ -699,18 +781,56 @@ function addSale() {
   const cust = document.getElementById('saleCust').value.trim() || 'Walk-in';
   if (!name || !price) return alert('Product name aur rate bharein');
 
+  // If editing existing sale, first restore old stock
+  let oldDate = new Date().toISOString().split('T')[0];
+  if (editId) {
+    const oldSale = db.sales.find(x => x.id === editId);
+    if (oldSale) {
+      oldDate = oldSale.date;
+      const op = db.products.find(x => x.id === oldSale.pid);
+      if (op && op.sizes && op.sizes[oldSale.size]) op.sizes[oldSale.size].qty += oldSale.qty;
+    }
+    db.sales = db.sales.filter(x => x.id !== editId);
+  }
+
   const p = db.products.find(x => x.name.toLowerCase() === name.toLowerCase());
   let cost = 0, pid = '';
   if (p) {
     pid = p.id; cost = p.cost || 0;
     if (p.sizes && p.sizes[size]) p.sizes[size].qty = Math.max(0, p.sizes[size].qty - qty);
   }
-  const date = new Date().toISOString().split('T')[0];
-  db.sales.unshift({ id: 'S'+Date.now(), date, pid, name, size, qty, price, cost, mode, cust });
-  if (mode === 'Udhar') db.udhar.unshift({ id:'U'+Date.now(), date, name:cust, mob:'', type:'Udhar', amt: qty*price, note:`${name} (${size})` });
+
+  const saleObj = { id: editId || 'S'+Date.now(), date: oldDate, pid, name, size, qty, price, cost, mode, cust };
+  db.sales.unshift(saleObj);
+  if (!editId && mode === 'Udhar') {
+    db.udhar.unshift({ id:'U'+Date.now(), date:oldDate, name:cust, mob:'', type:'Udhar', amt: qty*price, note:`${name} (${size})` });
+  }
+  resetSaleForm();
+  saveDB();
+}
+function editSale(id) {
+  const s = db.sales.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('editSaleId').value = s.id;
+  document.getElementById('saleProdName').value = s.name;
+  document.getElementById('saleSize').value = s.size;
+  document.getElementById('saleQty').value = s.qty;
+  document.getElementById('salePrice').value = s.price;
+  document.getElementById('saleMode').value = s.mode;
+  document.getElementById('saleCust').value = s.cust;
+  document.getElementById('saleSaveBtn').innerText = 'Update Bikri';
+  document.getElementById('saleCancelBtn').classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+function resetSaleForm() {
+  document.getElementById('editSaleId').value = '';
   document.getElementById('saleProdName').value = '';
   document.getElementById('saleSize').value = '';
-  saveDB();
+  document.getElementById('saleQty').value = 1;
+  document.getElementById('salePrice').value = '';
+  document.getElementById('saleCust').value = '';
+  document.getElementById('saleSaveBtn').innerText = '+ Bikri Add';
+  document.getElementById('saleCancelBtn').classList.add('hidden');
 }
 function deleteSale(id) {
   const s = db.sales.find(x => x.id === id);
@@ -754,6 +874,7 @@ function renderSales() {
       <td>${s.date}</td><td>${s.name}</td><td>${s.size}</td><td>${s.qty}</td>
       <td>₹${s.price}</td><td>₹${s.qty*s.price}</td><td>${s.mode}</td>
       <td>
+        <button class="btn btn-primary btn-sm" onclick="editSale('${s.id}')">Edit</button>
         <button class="btn btn-dark btn-sm" onclick="printBill('${s.id}')">Bill</button>
         <button class="btn btn-red btn-sm" onclick="deleteSale('${s.id}')">Del</button>
       </td>
@@ -774,7 +895,6 @@ function startScanner(type) {
   html5QrCode = new Html5Qrcode(wrapId);
   html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 220 }, (code) => {
     stopScanner();
-    // Format: PID-SIZE
     const [pid, sz] = code.split('-');
     const p = db.products.find(x => x.id === pid);
     if (!p) return alert('Product nahi mila: ' + code);
@@ -843,7 +963,7 @@ function printBarcodeSheet() {
   setTimeout(() => window.print(), 200);
 }
 
-// ================= RETURN / UDHAR / SUPPLIER / EXPENSE =================
+// ================= RETURN / EXCHANGE =================
 function processReturn() {
   const rPid = document.getElementById('retProd').value;
   const rSz = document.getElementById('retSize').value.trim();
@@ -860,29 +980,123 @@ function processReturn() {
   db.returns.unshift({ id:'R'+Date.now(), date:new Date().toISOString().split('T')[0], ret:`${rp?rp.name:''} (${rSz})`, ex:exName, diff });
   saveDB();
 }
-function addUdhar() {
-  db.udhar.unshift({
-    id:'U'+Date.now(), date:new Date().toISOString().split('T')[0],
-    name:document.getElementById('uName').value, mob:document.getElementById('uMob').value,
-    type:document.getElementById('uType').value, amt:Number(document.getElementById('uAmt').value)||0,
-    note:document.getElementById('uNote').value
-  });
+
+// ================= UDHAR KHATA (ADD / EDIT / DELETE) =================
+function addOrUpdateUdhar() {
+  const id = document.getElementById('editUdharId').value;
+  const obj = {
+    id: id || 'U'+Date.now(),
+    date: id ? (db.udhar.find(x => x.id === id)?.date || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0],
+    name: document.getElementById('uName').value,
+    mob: document.getElementById('uMob').value,
+    type: document.getElementById('uType').value,
+    amt: Number(document.getElementById('uAmt').value) || 0,
+    note: document.getElementById('uNote').value
+  };
+  if (id) {
+    const idx = db.udhar.findIndex(x => x.id === id);
+    if (idx >= 0) db.udhar[idx] = obj;
+  } else {
+    db.udhar.unshift(obj);
+  }
+  resetUdharForm();
   saveDB();
 }
-function addSupplier() {
-  db.suppliers.unshift({
-    id:'SP'+Date.now(), date:new Date().toISOString().split('T')[0],
-    name:document.getElementById('sName').value, item:document.getElementById('sItem').value,
-    amt:Number(document.getElementById('sAmt').value)||0, status:document.getElementById('sStatus').value
-  });
+function editUdhar(id) {
+  const u = db.udhar.find(x => x.id === id);
+  if (!u) return;
+  document.getElementById('editUdharId').value = u.id;
+  document.getElementById('uName').value = u.name;
+  document.getElementById('uMob').value = u.mob;
+  document.getElementById('uType').value = u.type;
+  document.getElementById('uAmt').value = u.amt;
+  document.getElementById('uNote').value = u.note;
+  document.getElementById('udharSaveBtn').innerText = 'Update';
+  document.getElementById('udharCancelBtn').classList.remove('hidden');
+}
+function resetUdharForm() {
+  document.getElementById('editUdharId').value = '';
+  document.getElementById('uName').value = '';
+  document.getElementById('uMob').value = '';
+  document.getElementById('uAmt').value = '';
+  document.getElementById('uNote').value = '';
+  document.getElementById('udharSaveBtn').innerText = 'Save Entry';
+  document.getElementById('udharCancelBtn').classList.add('hidden');
+}
+
+// ================= SUPPLIER KHATA (ADD / EDIT / DELETE) =================
+function addOrUpdateSupplier() {
+  const id = document.getElementById('editSupplierId').value;
+  const obj = {
+    id: id || 'SP'+Date.now(),
+    date: id ? (db.suppliers.find(x => x.id === id)?.date || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0],
+    name: document.getElementById('sName').value,
+    item: document.getElementById('sItem').value,
+    amt: Number(document.getElementById('sAmt').value) || 0,
+    status: document.getElementById('sStatus').value
+  };
+  if (id) {
+    const idx = db.suppliers.findIndex(x => x.id === id);
+    if (idx >= 0) db.suppliers[idx] = obj;
+  } else {
+    db.suppliers.unshift(obj);
+  }
+  resetSupplierForm();
   saveDB();
 }
-function addExpense() {
-  db.expenses.unshift({
-    id:'E'+Date.now(), date:new Date().toISOString().split('T')[0],
-    name:document.getElementById('eName').value, amt:Number(document.getElementById('eAmt').value)||0
-  });
+function editSupplier(id) {
+  const s = db.suppliers.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('editSupplierId').value = s.id;
+  document.getElementById('sName').value = s.name;
+  document.getElementById('sItem').value = s.item;
+  document.getElementById('sAmt').value = s.amt;
+  document.getElementById('sStatus').value = s.status;
+  document.getElementById('supSaveBtn').innerText = 'Update';
+  document.getElementById('supCancelBtn').classList.remove('hidden');
+}
+function resetSupplierForm() {
+  document.getElementById('editSupplierId').value = '';
+  document.getElementById('sName').value = '';
+  document.getElementById('sItem').value = '';
+  document.getElementById('sAmt').value = '';
+  document.getElementById('supSaveBtn').innerText = 'Save Entry';
+  document.getElementById('supCancelBtn').classList.add('hidden');
+}
+
+// ================= DAILY KHARCHA (ADD / EDIT / DELETE) =================
+function addOrUpdateExpense() {
+  const id = document.getElementById('editExpId').value;
+  const obj = {
+    id: id || 'E'+Date.now(),
+    date: id ? (db.expenses.find(x => x.id === id)?.date || new Date().toISOString().split('T')[0]) : new Date().toISOString().split('T')[0],
+    name: document.getElementById('eName').value,
+    amt: Number(document.getElementById('eAmt').value) || 0
+  };
+  if (id) {
+    const idx = db.expenses.findIndex(x => x.id === id);
+    if (idx >= 0) db.expenses[idx] = obj;
+  } else {
+    db.expenses.unshift(obj);
+  }
+  resetExpForm();
   saveDB();
+}
+function editExpense(id) {
+  const e = db.expenses.find(x => x.id === id);
+  if (!e) return;
+  document.getElementById('editExpId').value = e.id;
+  document.getElementById('eName').value = e.name;
+  document.getElementById('eAmt').value = e.amt;
+  document.getElementById('expSaveBtn').innerText = 'Update';
+  document.getElementById('expCancelBtn').classList.remove('hidden');
+}
+function resetExpForm() {
+  document.getElementById('editExpId').value = '';
+  document.getElementById('eName').value = '';
+  document.getElementById('eAmt').value = '';
+  document.getElementById('expSaveBtn').innerText = '+ Kharcha Add';
+  document.getElementById('expCancelBtn').classList.add('hidden');
 }
 
 // ================= BACKUP / RESTORE =================
@@ -906,7 +1120,6 @@ function refreshAll() {
   renderAdminStock();
   renderSales();
 
-  // Dashboard Stats
   let totQty = 0, totVal = 0;
   db.products.forEach(p => Object.values(p.sizes || {}).forEach(s => { totQty += s.qty; totVal += s.qty * (p.cost || 0); }));
   const today = new Date().toISOString().split('T')[0];
@@ -927,7 +1140,6 @@ function refreshAll() {
     `<tr><td>${s.name}</td><td>${s.size}</td><td>${s.mode}</td><td>₹${s.price}</td><td>₹${s.cost||0}</td><td style="color:green;font-weight:700;">₹${s.qty*(s.price-(s.cost||0))}</td></tr>`
   ).join('');
 
-  // Dropdowns
   const opts = db.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   document.getElementById('bcProd').innerHTML = opts;
   document.getElementById('retProd').innerHTML = opts;
@@ -935,11 +1147,10 @@ function refreshAll() {
   document.getElementById('prodDataList').innerHTML = db.products.map(p => `<option value="${p.name}">`).join('');
   loadBcSizes();
 
-  // Lists
   document.getElementById('retList').innerHTML = db.returns.map((r,i) => `<tr><td>${r.date}</td><td>${r.ret}</td><td>${r.ex}</td><td>₹${r.diff}</td><td><button class="btn btn-red btn-sm" onclick="db.returns.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
-  document.getElementById('udharList').innerHTML = db.udhar.map((u,i) => `<tr><td>${u.date}</td><td>${u.name}</td><td>${u.mob}</td><td>${u.type}</td><td>₹${u.amt}</td><td>${u.note}</td><td><button class="btn btn-red btn-sm" onclick="db.udhar.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
-  document.getElementById('supplierList').innerHTML = db.suppliers.map((s,i) => `<tr><td>${s.date}</td><td>${s.name}</td><td>${s.item}</td><td>₹${s.amt}</td><td>${s.status}</td><td><button class="btn btn-red btn-sm" onclick="db.suppliers.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
-  document.getElementById('expenseList').innerHTML = db.expenses.map((e,i) => `<tr><td>${e.date}</td><td>${e.name}</td><td>₹${e.amt}</td><td><button class="btn btn-red btn-sm" onclick="db.expenses.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
+  document.getElementById('udharList').innerHTML = db.udhar.map((u,i) => `<tr><td>${u.date}</td><td>${u.name}</td><td>${u.mob}</td><td>${u.type}</td><td>₹${u.amt}</td><td>${u.note}</td><td><button class="btn btn-primary btn-sm" onclick="editUdhar('${u.id}')">Edit</button> <button class="btn btn-red btn-sm" onclick="db.udhar.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
+  document.getElementById('supplierList').innerHTML = db.suppliers.map((s,i) => `<tr><td>${s.date}</td><td>${s.name}</td><td>${s.item}</td><td>₹${s.amt}</td><td>${s.status}</td><td><button class="btn btn-primary btn-sm" onclick="editSupplier('${s.id}')">Edit</button> <button class="btn btn-red btn-sm" onclick="db.suppliers.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
+  document.getElementById('expenseList').innerHTML = db.expenses.map((e,i) => `<tr><td>${e.date}</td><td>${e.name}</td><td>₹${e.amt}</td><td><button class="btn btn-primary btn-sm" onclick="editExpense('${e.id}')">Edit</button> <button class="btn btn-red btn-sm" onclick="db.expenses.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
 }
 </script>
 </body>
