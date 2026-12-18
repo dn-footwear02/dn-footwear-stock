@@ -294,23 +294,50 @@
     <div id="checkResult" style="padding:10px; background:#e8f4fd; border-radius:4px; margin-bottom:16px; display:none;"></div>
 
     <hr style="margin:16px 0;">
-    <h3>A4 Barcode Label Generator (4×14 = 56 Stickers per Sheet)</h3>
-    <p style="font-size:12px; color:#555; margin-bottom:8px;">Har size ka alag barcode banega. Niche likhein ek row/sheet me kitne sticker print karne hain:</p>
-    <div class="form-grid">
-      <div class="fg"><label>Product Chunein</label><select id="bcProd" onchange="loadBcSizes()"></select></div>
-      <div class="fg"><label>Size Chunein</label><select id="bcSize"></select></div>
-      <div class="fg"><label>Sticker Count (Kitne print karne hain)</label><input type="number" id="bcCount" value="4" min="1"></div>
-      <div class="fg" style="display:flex; align-items:flex-end;"><button class="btn btn-accent" onclick="addBcQueue()">+ Sheet me Jodein</button></div>
+    <h3>A4 Barcode Generator (4×14 = 56 Stickers per Sheet)</h3>
+
+    <!-- Option A: Automatic All Sizes -->
+    <div style="background:#f4f9ff; padding:12px; border-radius:6px; border:1px solid #d0e3ff; margin-bottom:12px;">
+      <strong>1. Automatic Barcode (Product ke sabhi size ka alag-alag barcode)</strong>
+      <div class="form-grid" style="margin-top:8px; margin-bottom:0;">
+        <div class="fg"><label>Product Chunein</label><select id="bcProd" onchange="loadBcSizes()"></select></div>
+        <div class="fg"><label>Size Chunein (Single ke liye)</label><select id="bcSize"></select></div>
+        <div class="fg"><label>Stickers per Size</label><input type="number" id="bcCount" value="1" min="1"></div>
+        <div class="fg" style="display:flex; align-items:flex-end; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-primary btn-sm" onclick="addAllSizesBcQueue()">+ Sabhi Size Automatic Jodein</button>
+          <button class="btn btn-accent btn-sm" onclick="addBcQueue()">+ Sirf Ek Size</button>
+        </div>
+      </div>
+      <div style="margin-top:6px; font-size:12px;">
+        <label><input type="checkbox" id="bcUseStockQty" checked> "Sabhi Size Automatic" dabane par jitna Stock hai utne hi sticker jodein</label>
+      </div>
     </div>
+
+    <!-- Option B: Manual Custom Barcode -->
+    <div style="background:#fff9f4; padding:12px; border-radius:6px; border:1px solid #ffe0c2; margin-bottom:12px;">
+      <strong>2. Manual Barcode Banayein (Custom Naam, Size, Code & Rate)</strong>
+      <div class="form-grid" style="margin-top:8px; margin-bottom:0;">
+        <div class="fg"><label>Product Naam</label><input type="text" id="mbcName" placeholder="e.g. Nike Sports"></div>
+        <div class="fg"><label>Size</label><input type="text" id="mbcSize" placeholder="e.g. 8 ya Free"></div>
+        <div class="fg"><label>Manual Barcode Code (Khali chhodne par auto banega)</label><input type="text" id="mbcCode" placeholder="e.g. DN1008"></div>
+        <div class="fg"><label>Rate / MRP (₹)</label><input type="number" id="mbcRate" value="0"></div>
+        <div class="fg"><label>Sticker Count</label><input type="number" id="mbcCount" value="4" min="1"></div>
+        <div class="fg" style="display:flex; align-items:flex-end;">
+          <button class="btn btn-green" style="width:100%;" onclick="addManualBcQueue()">+ Manual Barcode Jodein</button>
+        </div>
+      </div>
+    </div>
+
     <div class="table-wrap">
       <table>
         <thead><tr><th>Product</th><th>Size</th><th>Barcode Code</th><th>Rate</th><th>Stickers</th><th>Action</th></tr></thead>
         <tbody id="bcQueueBody"></tbody>
       </table>
     </div>
-    <div style="margin-top:10px; display:flex; gap:8px;">
+    <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       <button class="btn btn-green" onclick="printBarcodeSheet()">🖨 Print A4 Sheet (4×14 = 56)</button>
       <button class="btn btn-outline" onclick="bcQueue=[]; renderBcQueue();">Clear Queue</button>
+      <span id="bcTotalCount" style="font-size:13px; font-weight:700; color:var(--primary);"></span>
     </div>
   </div>
 
@@ -919,13 +946,15 @@ function stopScanner() {
   document.getElementById('checkScannerWrap').classList.add('hidden');
 }
 
-// ================= BARCODE 4x14 (56) GENERATOR =================
+// ================= BARCODE 4x14 (56) GENERATOR (AUTO ALL + MANUAL) =================
 function loadBcSizes() {
   const pid = document.getElementById('bcProd').value;
   const p = db.products.find(x => x.id === pid);
   if (!p) return;
-  document.getElementById('bcSize').innerHTML = Object.keys(p.sizes || {}).map(s => `<option value="${s}">${s}</option>`).join('');
+  document.getElementById('bcSize').innerHTML = Object.keys(p.sizes || {}).map(s => `<option value="${s}">${s} (Stock: ${p.sizes[s].qty})</option>`).join('');
 }
+
+// Single size jodne ke liye
 function addBcQueue() {
   const pid = document.getElementById('bcProd').value;
   const size = document.getElementById('bcSize').value;
@@ -936,18 +965,78 @@ function addBcQueue() {
   bcQueue.push({ name: p.name, size, code: `${p.id}-${size}`, rate, count });
   renderBcQueue();
 }
-function renderBcQueue() {
-  document.getElementById('bcQueueBody').innerHTML = bcQueue.map((b, i) => `
-    <tr><td>${b.name}</td><td>${b.size}</td><td>${b.code}</td><td>₹${b.rate}</td><td>${b.count}</td>
-    <td><button class="btn btn-red btn-sm" onclick="bcQueue.splice(${i},1);renderBcQueue();">Del</button></td></tr>`).join('');
+
+// Sabhi sizes ka automatic alag-alag barcode jodne ke liye
+function addAllSizesBcQueue() {
+  const pid = document.getElementById('bcProd').value;
+  const p = db.products.find(x => x.id === pid);
+  if (!p || !p.sizes) return alert('Pehle product chunein');
+
+  const useStockQty = document.getElementById('bcUseStockQty').checked;
+  const defaultCount = Number(document.getElementById('bcCount').value) || 1;
+  let added = 0;
+
+  Object.entries(p.sizes).forEach(([sz, obj]) => {
+    const count = useStockQty ? Number(obj.qty) : defaultCount;
+    if (count > 0) {
+      const rate = obj.sell ? obj.sell : p.sell;
+      bcQueue.push({
+        name: p.name,
+        size: sz,
+        code: `${p.id}-${sz}`,
+        rate,
+        count
+      });
+      added++;
+    }
+  });
+
+  if (added === 0) return alert('Is product ke kisi bhi size me stock 0 hai. Checkbox hata kar Stickers per Size dalein.');
+  renderBcQueue();
 }
+
+// Manual barcode jodne ke liye
+function addManualBcQueue() {
+  const name = document.getElementById('mbcName').value.trim();
+  const size = document.getElementById('mbcSize').value.trim() || 'Free';
+  let code = document.getElementById('mbcCode').value.trim();
+  const rate = Number(document.getElementById('mbcRate').value) || 0;
+  const count = Number(document.getElementById('mbcCount').value) || 1;
+
+  if (!name) return alert('Manual Barcode ke liye Product Naam likhein');
+  if (!code) code = 'M' + Date.now().toString().slice(-5) + '-' + size;
+
+  bcQueue.push({ name, size, code, rate, count });
+  document.getElementById('mbcName').value = '';
+  document.getElementById('mbcSize').value = '';
+  document.getElementById('mbcCode').value = '';
+  renderBcQueue();
+}
+
+function renderBcQueue() {
+  let total = 0;
+  document.getElementById('bcQueueBody').innerHTML = bcQueue.map((b, i) => {
+    total += b.count;
+    return `
+      <tr>
+        <td>${b.name}</td>
+        <td>${b.size}</td>
+        <td><strong>${b.code}</strong></td>
+        <td>₹${b.rate}</td>
+        <td><input type="number" min="1" value="${b.count}" style="width:60px;padding:3px;" onchange="bcQueue[${i}].count=Number(this.value)||1;renderBcQueue();"></td>
+        <td><button class="btn btn-red btn-sm" onclick="bcQueue.splice(${i},1);renderBcQueue();">Del</button></td>
+      </tr>`;
+  }).join('');
+  document.getElementById('bcTotalCount').innerText = `Total Stickers: ${total} / 56 (1 A4 Sheet)`;
+}
+
 function printBarcodeSheet() {
   if (!bcQueue.length) return alert('Pehle list me sticker jodein');
   let html = '<div class="a4-grid">';
   let idx = 0;
   bcQueue.forEach(b => {
     for (let i = 0; i < b.count; i++) {
-      html += `<div class="bc-label"><div class="b-txt">${b.name.slice(0,18)} | Sz:${b.size}</div><svg id="bc_${idx}"></svg><div class="b-txt">MRP/Rate: ₹${b.rate}</div></div>`;
+      html += `<div class="bc-label"><div class="b-txt">${b.name.slice(0,18)} | Sz:${b.size}</div><svg id="bc_${idx}"></svg><div class="b-txt">Rate: ₹${b.rate}</div></div>`;
       idx++;
     }
   });
