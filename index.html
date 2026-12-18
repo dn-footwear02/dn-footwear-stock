@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DN Footwear & Sports - Catalog & Admin POS</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <style>
   :root {
     --primary: #2874f0;
@@ -313,33 +313,43 @@
       </div>
     </div>
 
-    <!-- Option B: Manual Custom Barcode -->
+    <!-- Option B: Manual Custom QR / Barcode (Multiple Sizes Ek Sath) -->
     <div style="background:#fff9f4; padding:12px; border-radius:6px; border:1px solid #ffe0c2; margin-bottom:12px;">
-      <strong>2. Manual Barcode Banayein (Custom Naam, Size, Code & Rate)</strong>
-      <div class="form-grid" style="margin-top:8px; margin-bottom:0;">
-        <div class="fg"><label>Product Naam</label><input type="text" id="mbcName" placeholder="e.g. Nike Sports"></div>
-        <div class="fg"><label>Size</label><input type="text" id="mbcSize" placeholder="e.g. 8 ya Free"></div>
-        <div class="fg"><label>Manual Barcode Code (Khali chhodne par auto banega)</label><input type="text" id="mbcCode" placeholder="e.g. DN1008"></div>
+      <strong>2. Manual QR Code / Barcode Banayein (Multiple Size Ek Sath)</strong>
+      <div class="form-grid" style="margin-top:8px; margin-bottom:6px;">
+        <div class="fg"><label>Product Naam</label><input type="text" id="mbcName" placeholder="e.g. Campus Sports"></div>
+        <div class="fg"><label>Aage ka Manual Code (Base Code)</label><input type="text" id="mbcCode" placeholder="e.g. CAMP01 (Peeche size apne aap judega)"></div>
         <div class="fg"><label>Rate / MRP (₹)</label><input type="number" id="mbcRate" value="0"></div>
-        <div class="fg"><label>Sticker Count</label><input type="number" id="mbcCount" value="4" min="1"></div>
-        <div class="fg" style="display:flex; align-items:flex-end;">
-          <button class="btn btn-green" style="width:100%;" onclick="addManualBcQueue()">+ Manual Barcode Jodein</button>
+        <div class="fg"><label>Sticker Count (Har size ke kitne)</label><input type="number" id="mbcCount" value="1" min="1"></div>
+        <div class="fg">
+          <label>Format</label>
+          <select id="mbcType">
+            <option value="QR">QR Code</option>
+            <option value="BARCODE">Barcode (1D)</option>
+          </select>
         </div>
       </div>
-    </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>Product</th><th>Size</th><th>Barcode Code</th><th>Rate</th><th>Stickers</th><th>Action</th></tr></thead>
-        <tbody id="bcQueueBody"></tbody>
-      </table>
+      <div style="margin:8px 0;">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Uplabdh Sizes Select Karein (Click karke chunein):</label>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+          <button class="btn btn-outline btn-sm" type="button" onclick="setManualSizePreset('mens')">Mens (5-12)</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="setManualSizePreset('ladies')">Ladies (1-10)</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="setManualSizePreset('kids')">Kids (11-9)</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="toggleAllManualSizes(true)">Sab Select</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="toggleAllManualSizes(false)">Sab Clear</button>
+        </div>
+        <div id="mbcSizeChecks" style="display:flex; flex-wrap:wrap; gap:8px; background:#fff; padding:8px; border:1px solid #ddd; border-radius:4px;"></div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end;">
+        <div class="fg" style="flex:1; min-width:180px;">
+          <label>Extra Custom Sizes (Comma se: e.g. 13, XL, Free)</label>
+          <input type="text" id="mbcExtraSizes" placeholder="e.g. 13, Free">
+        </div>
+        <button class="btn btn-green" type="button" onclick="addManualBcQueue()">+ Selected Sabhi Size ka QR/Barcode Jodein</button>
+      </div>
     </div>
-    <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-      <button class="btn btn-green" onclick="printBarcodeSheet()">🖨 Print A4 Sheet (4×14 = 56)</button>
-      <button class="btn btn-outline" onclick="bcQueue=[]; renderBcQueue();">Clear Queue</button>
-      <span id="bcTotalCount" style="font-size:13px; font-weight:700; color:var(--primary);"></span>
-    </div>
-  </div>
 
   <!-- 5. RETURN / EXCHANGE -->
   <div id="tabReturn" class="panel">
@@ -995,21 +1005,65 @@ function addAllSizesBcQueue() {
   renderBcQueue();
 }
 
-// Manual barcode jodne ke liye
+// Manual Size Checkboxes Preset Load karne ke liye
+function setManualSizePreset(type) {
+  let sizes = [];
+  if (type === 'mens') sizes = ['5','6','7','8','9','10','11','12'];
+  else if (type === 'ladies') sizes = ['1','2','3','4','5','6','7','8','9','10'];
+  else if (type === 'kids') sizes = ['11','12','13','1','2','3','4','5','6','7','8','9'];
+
+  document.getElementById('mbcSizeChecks').innerHTML = sizes.map(s => `
+    <label style="font-size:13px; cursor:pointer; background:#f5f5f5; padding:4px 8px; border-radius:4px; border:1px solid #ccc;">
+      <input type="checkbox" class="mbc-sz-chk" value="${s}" checked> ${s}
+    </label>
+  `).join('');
+}
+
+function toggleAllManualSizes(checked) {
+  document.querySelectorAll('.mbc-sz-chk').forEach(cb => cb.checked = checked);
+}
+
+// Page load par default Mens sizes dikhane ke liye
+setTimeout(() => { if(document.getElementById('mbcSizeChecks')) setManualSizePreset('mens'); }, 200);
+
+// Multiple Selected Sizes ka Manual QR/Barcode Queue me jodne ke liye
 function addManualBcQueue() {
   const name = document.getElementById('mbcName').value.trim();
-  const size = document.getElementById('mbcSize').value.trim() || 'Free';
-  let code = document.getElementById('mbcCode').value.trim();
+  let baseCode = document.getElementById('mbcCode').value.trim();
   const rate = Number(document.getElementById('mbcRate').value) || 0;
   const count = Number(document.getElementById('mbcCount').value) || 1;
+  const type = document.getElementById('mbcType').value;
 
-  if (!name) return alert('Manual Barcode ke liye Product Naam likhein');
-  if (!code) code = 'M' + Date.now().toString().slice(-5) + '-' + size;
+  if (!name) return alert('Manual QR/Barcode ke liye Product Naam likhein');
+  if (!baseCode) baseCode = 'M' + Date.now().toString().slice(-4);
 
-  bcQueue.push({ name, size, code, rate, count });
-  document.getElementById('mbcName').value = '';
-  document.getElementById('mbcSize').value = '';
-  document.getElementById('mbcCode').value = '';
+  // Checked sizes nikalna
+  const selectedSizes = [];
+  document.querySelectorAll('.mbc-sz-chk:checked').forEach(cb => selectedSizes.push(cb.value));
+
+  // Extra comma-separated sizes jodna
+  const extra = document.getElementById('mbcExtraSizes').value.trim();
+  if (extra) {
+    extra.split(',').map(x => x.trim()).filter(Boolean).forEach(s => {
+      if (!selectedSizes.includes(s)) selectedSizes.push(s);
+    });
+  }
+
+  if (selectedSizes.length === 0) return alert('Kam se kam ek size select karein');
+
+  // Har size ke liye alag code: BASECODE-SIZE
+  selectedSizes.forEach(sz => {
+    bcQueue.push({
+      name,
+      size: sz,
+      code: `${baseCode}-${sz}`,
+      rate,
+      count,
+      type
+    });
+  });
+
+  document.getElementById('mbcExtraSizes').value = '';
   renderBcQueue();
 }
 
@@ -1021,35 +1075,77 @@ function renderBcQueue() {
       <tr>
         <td>${b.name}</td>
         <td>${b.size}</td>
-        <td><strong>${b.code}</strong></td>
+        <td><strong>${b.code}</strong> <small style="color:#666;">(${b.type || 'BARCODE'})</small></td>
         <td>₹${b.rate}</td>
         <td><input type="number" min="1" value="${b.count}" style="width:60px;padding:3px;" onchange="bcQueue[${i}].count=Number(this.value)||1;renderBcQueue();"></td>
         <td><button class="btn btn-red btn-sm" onclick="bcQueue.splice(${i},1);renderBcQueue();">Del</button></td>
       </tr>`;
   }).join('');
-  document.getElementById('bcTotalCount').innerText = `Total Stickers: ${total} / 56 (1 A4 Sheet)`;
+
+  const startPos = Math.max(1, Math.min(56, Number(document.getElementById('bcStartPos')?.value) || 1));
+  const usedSlots = (startPos - 1) + total;
+  const statusEl = document.getElementById('bcTotalCount');
+  if (usedSlots > 56) {
+    statusEl.innerText = `Stickers: ${total} | Sheet Position: ${startPos}–${usedSlots} (Page 2 par jayega)`;
+    statusEl.style.color = '#d32f2f';
+  } else {
+    statusEl.innerText = `Stickers: ${total} | Sheet Position: ${startPos}–${usedSlots} / 56`;
+    statusEl.style.color = 'var(--primary)';
+  }
 }
 
 function printBarcodeSheet() {
   if (!bcQueue.length) return alert('Pehle list me sticker jodein');
+
+  const startPos = Math.max(1, Math.min(56, Number(document.getElementById('bcStartPos')?.value) || 1));
+  const skipCount = startPos - 1;
+
   let html = '<div class="a4-grid">';
+  for (let s = 0; s < skipCount; s++) {
+    html += `<div class="bc-label" style="border-color:transparent;"></div>`;
+  }
+
   let idx = 0;
   bcQueue.forEach(b => {
+    const isQR = b.type === 'QR';
     for (let i = 0; i < b.count; i++) {
-      html += `<div class="bc-label"><div class="b-txt">${b.name.slice(0,18)} | Sz:${b.size}</div><svg id="bc_${idx}"></svg><div class="b-txt">Rate: ₹${b.rate}</div></div>`;
+      if (isQR) {
+        html += `<div class="bc-label" style="flex-direction:row; gap:4px; padding:1.5mm;">
+          <div id="qr_${idx}" style="width:14mm; height:14mm; display:flex; align-items:center; justify-content:center;"></div>
+          <div style="text-align:left; font-size:7px; line-height:1.25; font-weight:700; overflow:hidden;">
+            <div>${b.name.slice(0,14)}</div>
+            <div>Size: ${b.size}</div>
+            <div>Rate: ₹${b.rate}</div>
+            <div style="font-size:6px; color:#333;">${b.code}</div>
+          </div>
+        </div>`;
+      } else {
+        html += `<div class="bc-label"><div class="b-txt">${b.name.slice(0,18)} | Sz:${b.size}</div><svg id="bc_${idx}"></svg><div class="b-txt">Rate: ₹${b.rate}</div></div>`;
+      }
       idx++;
     }
   });
   html += '</div>';
   document.getElementById('printArea').innerHTML = html;
+
   let k = 0;
   bcQueue.forEach(b => {
+    const isQR = b.type === 'QR';
     for (let i = 0; i < b.count; i++) {
-      JsBarcode(`#bc_${k}`, b.code, { format: "CODE128", width: 1.1, height: 22, fontSize: 8, margin: 0 });
+      if (isQR) {
+        new QRCode(document.getElementById(`qr_${k}`), {
+          text: b.code,
+          width: 48,
+          height: 48,
+          margin: 0
+        });
+      } else {
+        JsBarcode(`#bc_${k}`, b.code, { format: "CODE128", width: 1.1, height: 22, fontSize: 8, margin: 0 });
+      }
       k++;
     }
   });
-  setTimeout(() => window.print(), 200);
+  setTimeout(() => window.print(), 300);
 }
 
 // ================= RETURN / EXCHANGE =================
