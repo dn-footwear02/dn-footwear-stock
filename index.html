@@ -85,20 +85,84 @@
   .modal-box { background: #fff; width: 100%; max-width: 440px; border-radius: 8px; padding: 16px; max-height: 85vh; overflow-y: auto; box-shadow: 0 6px 24px rgba(0,0,0,0.3); }
   .cart-item { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding: 8px 0; font-size: 13px; gap: 8px; }
 
-  .admin-nav { display: flex; flex-wrap: wrap; gap: 6px; background: var(--dark); padding: 10px; border-radius: 6px; margin-bottom: 14px; }
-  .admin-tab { background: #2c3e50; color: #fff; padding: 8px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; font-weight: 600; }
-  .admin-tab.active { background: var(--accent); }
-  .panel { background: #fff; padding: 16px; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 16px; display: none; }
-  .panel.active { display: block; }
-  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .stat-card { background: #f8faff; border-left: 4px solid var(--primary); padding: 14px; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
-  .stat-card.green { border-color: var(--green); background: #f4fbf4; }
-  .stat-card.orange { border-color: var(--accent); background: #fff7f3; }
-  .stat-card.red { border-color: var(--red); background: #fff5f5; }
-  .stat-val { font-size: 21px; font-weight: 800; margin-top: 4px; }
-  .stat-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
+  /* ===== COLORFUL MODERN DASHBOARD THEME ===== */
+  .admin-nav {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    padding: 12px; border-radius: 12px; margin-bottom: 16px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.25);
+  }
+  .admin-tab {
+    background: rgba(255,255,255,0.1); color: #f8fafc;
+    padding: 9px 14px; border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600;
+    transition: all 0.25s ease;
+  }
+  .admin-tab:hover { background: rgba(255,255,255,0.22); transform: translateY(-1px); }
+  .admin-tab.active {
+    background: linear-gradient(135deg, #ff512f 0%, #f09819 100%);
+    color: #fff; border-color: transparent;
+    box-shadow: 0 4px 12px rgba(240, 152, 25, 0.45);
+  }
 
-  .low-stock-box { background: #fff8e1; border: 1px solid #ffe082; border-radius: 6px; padding: 12px; margin-bottom: 16px; }
+  .panel {
+    background: #ffffff; padding: 20px; border-radius: 14px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06); margin-bottom: 18px; display: none;
+    border: 1px solid #eef2f7;
+  }
+  .panel.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Colorful Gradient Stat Cards */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 14px; margin-bottom: 18px;
+  }
+  .stat-card {
+    padding: 16px; border-radius: 14px; color: #fff; border: none;
+    position: relative; overflow: hidden;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .stat-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(0,0,0,0.18); }
+  .stat-card .stat-lbl { font-size: 12px; color: rgba(255,255,255,0.9); font-weight: 600; letter-spacing: 0.3px; }
+  .stat-card .stat-val { font-size: 24px; font-weight: 800; margin-top: 6px; color: #fff; }
+  .stat-card .stat-icon {
+    position: absolute; right: 12px; bottom: 8px;
+    font-size: 36px; opacity: 0.22; pointer-events: none;
+  }
+
+  /* Card Gradients */
+  .c-blue   { background: linear-gradient(135deg, #2193b0 0%, #6dd5ed 100%); }
+  .c-indigo { background: linear-gradient(135deg, #4e54c8 0%, #8f94fb 100%); }
+  .c-green  { background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); }
+  .c-purple { background: linear-gradient(135deg, #8e2de2 0%, #4a00e0 100%); }
+  .c-orange { background: linear-gradient(135deg, #f12711 0%, #f5af19 100%); }
+  .c-teal   { background: linear-gradient(135deg, #00b09b 0%, #96c93d 100%); }
+  .c-red    { background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%); }
+  .c-gold   { background: linear-gradient(135deg, #134e5e 0%, #71b280 100%); }
+
+  /* Low Stock Alert Stylish */
+  .low-stock-box {
+    background: linear-gradient(135deg, #fff5f5 0%, #fffbeb 100%);
+    border: 1px solid #fed7aa; border-left: 5px solid #ef4444;
+    border-radius: 12px; padding: 14px; margin-bottom: 18px;
+  }
+  .low-stock-tag {
+    display: inline-block; background: #fff;
+    border: 1px solid #fca5a5; color: #b91c1c;
+    font-size: 12px; font-weight: 700; padding: 4px 10px;
+    border-radius: 20px; margin: 4px 4px 0 0;
+    box-shadow: 0 2px 6px rgba(239,68,68,0.1);
+  }
+
+  /* Colorful Modern Tables */
+  th {
+    background: linear-gradient(135deg, #2874f0 0%, #1a56c4 100%);
+    color: #fff; font-weight: 700; border: none; padding: 10px;
+  }
+  td { border-bottom: 1px solid #f1f5f9; border-left: none; border-right: none; padding: 10px; }
+  tbody tr:hover { background: #f8fafc; }
   .low-stock-tag { display: inline-block; background: #fff; border: 1px solid #ef5350; color: #c62828; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 12px; margin: 3px; }
 
   .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -192,6 +256,36 @@
     <div class="slides" id="slidesContainer"></div>
     <button class="slide-nav slide-prev" onclick="moveSlide(-1)">❮</button>
     <button class="slide-nav slide-next" onclick="moveSlide(1)">❯</button>
+    
+  <!-- ===== STYLISH COLORFUL FOOTER ===== -->
+  <footer class="dn-footer">
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <h3>DN FOOTWEAR & SPORTS</h3>
+        <p>Men, Ladies & Kids Footwear, Sports Shoes, Chappal aur Sandals ki best quality aur sahi rate — ab seedha apne phone se order karein.</p>
+      </div>
+
+      <div class="footer-box">
+        <h4>Store Address</h4>
+        <div class="footer-info">📍 <span>Near Bus Stand, Siriyari, Dist. Pali (Rajasthan)</span></div>
+        <div class="footer-info">🕒 <span>Rozana khula (Subah se Shaam)</span></div>
+      </div>
+
+      <div class="footer-box">
+        <h4>Sampark & Order</h4>
+        <div class="footer-info">📞 <span>Mobile: <strong>9636422794</strong></span></div>
+        <div class="footer-info">💬 <span>WhatsApp Order: <strong>7733909765</strong></span></div>
+        <div class="footer-btns">
+          <a href="tel:+919636422794" class="f-btn f-call">📞 Call Karein</a>
+          <a href="https://wa.me/917733909765?text=Namaste%20DN%20Footwear%20%26%20Sports%2C%20mujhe%20jankari%20chahiye." target="_blank" class="f-btn f-wa">💬 WhatsApp Order</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      © 2026 DN Footwear & Sports, Siriyari. All Rights Reserved.
+    </div>
+  </footer>
   </div>
 
   <div class="cat-bar" id="catBar">
@@ -250,29 +344,70 @@
     <button class="admin-tab" onclick="openTab('tabSync', this)">Links, PIN & Sync</button>
   </div>
 
-  <!-- 1. DASHBOARD + GALLA + LOW STOCK ALERT -->
+<!-- 1. COLORFUL DASHBOARD + GALLA + LOW STOCK ALERT -->
   <div id="tabDash" class="panel active">
-    <h3>Aaj ka Hisaab, Galla & Dashboard</h3><br>
-    <div class="stats-grid">
-      <div class="stat-card"><div class="stat-lbl">Kul Stock (Qty)</div><div class="stat-val" id="stTotalQty">0</div></div>
-      <div class="stat-card"><div class="stat-lbl">Kul Stock Value (Kharid ₹)</div><div class="stat-val" id="stTotalVal">₹0</div></div>
-      <div class="stat-card green"><div class="stat-lbl">Aaj Cash Bikri</div><div class="stat-val" id="stCash">₹0</div></div>
-      <div class="stat-card green"><div class="stat-lbl">Aaj UPI Bikri</div><div class="stat-val" id="stUpi">₹0</div></div>
-      <div class="stat-card orange"><div class="stat-lbl">Aaj Kul Bikri</div><div class="stat-val" id="stSaleTotal">₹0</div></div>
-      <div class="stat-card green"><div class="stat-lbl">Aaj ka Munafa (Profit)</div><div class="stat-val" id="stProfit">₹0</div></div>
-      <!-- Feature 6: Galla Calculator -->
-      <div class="stat-card red"><div class="stat-lbl">Aaj ka Kharcha</div><div class="stat-val" id="stTodayExp">₹0</div></div>
-      <div class="stat-card green" style="background:#e8f5e9; border-left-width:6px;"><div class="stat-lbl">Galle me Cash (Cash - Kharcha)</div><div class="stat-val" id="stGalla">₹0</div></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:16px;">
+      <div>
+        <h2 style="color:#0f172a; font-size:22px;">📊 Aaj ka Hisaab & Dashboard</h2>
+        <small style="color:#64748b;">DN Footwear & Sports • Live Overview</small>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="document.querySelectorAll('.admin-tab')[1].click()">+ Stock Add</button>
+        <button class="btn btn-green" onclick="document.querySelectorAll('.admin-tab')[2].click()">+ Bikri Add</button>
+        <button class="btn btn-accent" onclick="document.querySelectorAll('.admin-tab')[3].click()">🏷 Barcode/QR</button>
+      </div>
     </div>
 
-    <!-- Feature 4: Low Stock Alert -->
+    <div class="stats-grid">
+      <div class="stat-card c-blue">
+        <div class="stat-lbl">Kul Stock (Qty)</div>
+        <div class="stat-val" id="stTotalQty">0</div>
+        <div class="stat-icon">📦</div>
+      </div>
+      <div class="stat-card c-indigo">
+        <div class="stat-lbl">Kul Stock Value (Kharid ₹)</div>
+        <div class="stat-val" id="stTotalVal">₹0</div>
+        <div class="stat-icon">💼</div>
+      </div>
+      <div class="stat-card c-green">
+        <div class="stat-lbl">Aaj Cash Bikri</div>
+        <div class="stat-val" id="stCash">₹0</div>
+        <div class="stat-icon">💵</div>
+      </div>
+      <div class="stat-card c-purple">
+        <div class="stat-lbl">Aaj UPI Bikri</div>
+        <div class="stat-val" id="stUpi">₹0</div>
+        <div class="stat-icon">📱</div>
+      </div>
+      <div class="stat-card c-orange">
+        <div class="stat-lbl">Aaj Kul Bikri</div>
+        <div class="stat-val" id="stSaleTotal">₹0</div>
+        <div class="stat-icon">🛍️</div>
+      </div>
+      <div class="stat-card c-teal">
+        <div class="stat-lbl">Aaj ka Munafa (Profit)</div>
+        <div class="stat-val" id="stProfit">₹0</div>
+        <div class="stat-icon">📈</div>
+      </div>
+      <div class="stat-card c-red">
+        <div class="stat-lbl">Aaj ka Kharcha</div>
+        <div class="stat-val" id="stTodayExp">₹0</div>
+        <div class="stat-icon">💸</div>
+      </div>
+      <div class="stat-card c-gold">
+        <div class="stat-lbl">Galle me Cash (Cash - Kharcha)</div>
+        <div class="stat-val" id="stGalla">₹0</div>
+        <div class="stat-icon">🏦</div>
+      </div>
+    </div>
+
     <div class="low-stock-box" id="lowStockBox">
-      <strong>⚠️ Low Stock Alert (0 ya 1 piece bache hue sizes):</strong>
+      <strong style="color:#991b1b;">⚠️ Low Stock Alert (0 ya 1 piece bache hue sizes):</strong>
       <div id="lowStockList" style="margin-top:6px;"></div>
     </div>
 
-    <h4>Aaj ki Bikri (Har product ke aage munafa)</h4>
-    <div class="table-wrap">
+    <h4 style="margin-bottom:8px; color:#1e293b;">🧾 Aaj ki Bikri (Har product ke aage munafa)</h4>
+    <div class="table-wrap" style="border-radius:10px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,0.05);">
       <table>
         <thead><tr><th>Product</th><th>Size</th><th>Mode</th><th>Bikri Rate</th><th>Kharid Rate</th><th>Munafa</th></tr></thead>
         <tbody id="dashTodaySales"></tbody>
@@ -1239,6 +1374,87 @@ function refreshAll() {
   document.getElementById('supplierList').innerHTML = db.suppliers.map((s,i) => `<tr><td>${s.date}</td><td>${s.name}</td><td>${s.item}</td><td>₹${s.amt}</td><td>${s.status}</td><td><button class="btn btn-primary btn-sm" onclick="editSupplier('${s.id}')">Edit</button> <button class="btn btn-red btn-sm" onclick="db.suppliers.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
   document.getElementById('expenseList').innerHTML = db.expenses.map((e,i) => `<tr><td>${e.date}</td><td>${e.name}</td><td>₹${e.amt}</td><td><button class="btn btn-primary btn-sm" onclick="editExpense('${e.id}')">Edit</button> <button class="btn btn-red btn-sm" onclick="db.expenses.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
 }
+  /* ===== COLORFUL MODERN FOOTER ===== */
+  .dn-footer {
+    margin-top: 28px;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+    color: #f8fafc;
+    padding: 28px 16px 18px;
+    border-top: 4px solid #fbbf24;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.2);
+  }
+  .footer-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+  .footer-brand h3 {
+    font-size: 20px;
+    font-weight: 900;
+    color: #fde047;
+    margin-bottom: 6px;
+    letter-spacing: 0.4px;
+  }
+  .footer-brand p {
+    font-size: 13px;
+    color: #cbd5e1;
+    line-height: 1.5;
+  }
+  .footer-box h4 {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 10px;
+    border-left: 3px solid #f97316;
+    padding-left: 8px;
+  }
+  .footer-info {
+    font-size: 13px;
+    color: #e2e8f0;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .footer-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .f-btn {
+    text-decoration: none;
+    padding: 9px 14px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .f-btn:hover { transform: translateY(-2px); opacity: 0.95; }
+  .f-call {
+    background: linear-gradient(135deg, #2563eb 0%, #4f46e5 100%);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+  }
+  .f-wa {
+    background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+  }
+  .footer-bottom {
+    max-width: 1200px;
+    margin: 20px auto 0;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    text-align: center;
+    font-size: 12px;
+    color: #94a3b8;
+  }
 </script>
 </body>
 </html>
