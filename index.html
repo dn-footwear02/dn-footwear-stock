@@ -1,1838 +1,1019 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DN FOOTWEAR AND SPORTS — Store & POS</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Font Awesome Icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <!-- Google Fonts: Inter -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- JsBarcode for Barcode Generator -->
+  <title>DN FOOTWEAR AND SPORTS - Store & POS</title>
+  <!-- Barcode Generator & Mobile Camera Scanner CDNs -->
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
-  <!-- html5-qrcode for Mobile Camera Barcode Scanning -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-          colors: {
-            fkBlue: '#2874F0',
-            fkDarkBlue: '#1a5bc2',
-            fkYellow: '#FFE500',
-            fkOrange: '#FB641B',
-            fkAmber: '#FF9F00',
-            fkGreen: '#388E3C',
-            fkBg: '#F1F3F6',
-          }
-        }
-      }
-    }
-  </script>
-
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #F1F3F6; color: #212121; overflow-x: hidden; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* Out of stock diagonal cut mark on customer view */
-    .size-oos {
-      position: relative;
-      color: #9ca3af !important;
-      background-color: #f3f4f6 !important;
-      border-color: #d1d5db !important;
-      cursor: not-allowed !important;
-      overflow: hidden;
+    :root {
+      --primary: #2874f0;
+      --accent: #fb641b;
+      --success: #26a541;
+      --danger: #dc2626;
+      --bg: #f1f3f6;
+      --card: #ffffff;
+      --text: #212121;
+      --muted: #6b7280;
+      --border: #e5e7eb;
     }
-    .size-oos::after {
-      content: "";
-      position: absolute;
-      left: 0; top: 50%;
-      width: 100%; height: 2px;
-      background: #ef4444;
-      transform: rotate(-28deg);
-      pointer-events: none;
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    
+    /* Header */
+    .topbar {
+      background: var(--primary); color: #fff; padding: 10px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.3px; }
+    .brand small { display: block; font-size: 0.68rem; font-weight: 500; opacity: 0.9; }
+    .search-bar {
+      background: #fff; padding: 8px 12px; display: flex; gap: 8px;
+      border-bottom: 1px solid var(--border); position: sticky; top: 52px; z-index: 90;
+    }
+    .search-bar input, .search-bar select {
+      flex: 1; padding: 8px 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem;
     }
 
-    /* Smooth modal transitions */
-    .modal-backdrop { background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(2px); }
+    /* Slider */
+    .slider-wrap { position: relative; width: 100%; overflow: hidden; background: #000; max-height: 360px; }
+    .slides { display: flex; transition: transform 0.4s ease; }
+    .slide-item { min-width: 100%; display: flex; align-items: center; justify-content: center; background: #111; }
+    .slide-item img, .slide-item video { width: 100%; max-height: 360px; object-fit: contain; display: block; }
+    .slide-btn {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      background: rgba(0,0,0,0.5); color: #fff; border: none; padding: 8px 12px;
+      cursor: pointer; font-size: 1.2rem; border-radius: 4px;
+    }
+    .slide-btn.prev { left: 8px; } .slide-btn.next { right: 8px; }
 
-    /* Print Styles for Bills, Reports, and Barcode Stickers */
+    /* Category Pills */
+    .cat-strip { display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--border); }
+    .cat-pill {
+      white-space: nowrap; padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border);
+      background: #f8fafc; font-size: 0.82rem; font-weight: 600; cursor: pointer;
+    }
+    .cat-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Product Grid (Flipkart Style) */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; padding: 10px; }
+    .card {
+      background: var(--card); border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border); display: flex; flex-direction: column;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .media-box { position: relative; width: 100%; aspect-ratio: 1/1; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .media-box img, .media-box video { width: 100%; height: 100%; object-fit: cover; }
+    .media-nav {
+      position: absolute; bottom: 6px; right: 6px; display: flex; gap: 4px;
+    }
+    .media-nav button {
+      background: rgba(0,0,0,0.6); color: #fff; border: none; border-radius: 4px;
+      padding: 2px 6px; font-size: 0.72rem; cursor: pointer;
+    }
+    .card-body { padding: 8px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .p-title { font-weight: 700; font-size: 0.88rem; line-height: 1.25; }
+    .p-cat { font-size: 0.72rem; color: var(--muted); }
+    .price-row { display: flex; align-items: baseline; gap: 6px; margin-top: 2px; }
+    .p-sale { font-weight: 800; font-size: 1rem; color: #111; }
+    .p-mrp { font-size: 0.78rem; color: var(--muted); text-decoration: line-through; }
+    .p-off { font-size: 0.74rem; color: var(--success); font-weight: 700; }
+    .size-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .sz-chip {
+      padding: 2px 6px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 0.72rem; font-weight: 600;
+    }
+    .sz-chip.oos { text-decoration: line-through; color: #ef4444; background: #fee2e2; border-color: #fca5a5; opacity: 0.75; }
+
+    /* Admin UI */
+    .admin-nav {
+      display: flex; gap: 6px; overflow-x: auto; padding: 8px 10px;
+      background: #1e293b; color: #fff;
+    }
+    .admin-nav button {
+      white-space: nowrap; background: #334155; color: #fff; border: none;
+      padding: 7px 12px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .admin-nav button.active { background: var(--accent); }
+    .panel { display: none; padding: 12px; max-width: 1100px; margin: 0 auto; }
+    .panel.active { display: block; }
+    .box {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .box h3 { margin: 0 0 10px; font-size: 1rem; color: var(--primary); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .stat-card { background: #fff; padding: 12px; border-radius: 8px; border-left: 4px solid var(--primary); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+    .stat-card .lbl { font-size: 0.75rem; color: var(--muted); }
+    .stat-card .val { font-size: 1.2rem; font-weight: 800; margin-top: 2px; }
+
+    /* Forms & Tables */
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 8px; }
+    label { display: block; font-size: 0.76rem; font-weight: 600; margin-bottom: 3px; color: #374151; }
+    input, select, textarea {
+      width: 100%; padding: 7px 9px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.86rem;
+    }
+    .btn {
+      padding: 7px 12px; border: none; border-radius: 6px; font-weight: 600;
+      font-size: 0.82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 4px 8px; font-size: 0.74rem; }
+    .btn-outline { background: #fff; border: 1px solid #d1d5db; color: #111; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    th { background: #f8fafc; font-weight: 700; }
+
+    .size-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 6px; margin-top: 6px; }
+    .sz-box { border: 1px solid var(--border); padding: 6px; border-radius: 6px; background: #f9fafb; }
+    .media-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .thumb-card { border: 1px solid #d1d5db; padding: 4px; border-radius: 6px; width: 92px; text-align: center; background: #fff; }
+    .thumb-card img, .thumb-card video { width: 100%; height: 64px; object-fit: cover; border-radius: 4px; }
+
+    /* A4 56-Label Barcode Print (4 x 14) */
+    #printArea { display: none; }
     @media print {
       body * { visibility: hidden; }
-      #print-area, #print-area * { visibility: visible; }
-      #print-area {
-        position: absolute; left: 0; top: 0; width: 100%;
-        background: #fff !important; color: #000 !important;
-        padding: 12px !important; margin: 0 !important;
-        display: block !important;
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        display: block !important; position: fixed; left: 0; top: 0; width: 100%; background: #fff;
       }
-      .no-print { display: none !important; }
+      .a4-grid {
+        display: grid; grid-template-columns: repeat(4, 1fr);
+        grid-auto-rows: 20.2mm; gap: 1mm; padding: 4mm; width: 210mm;
+      }
+      .sticker {
+        border: 0.5px dashed #ccc; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; text-align: center;
+        overflow: hidden; padding: 1mm;
+      }
+      .sticker svg { max-width: 100%; height: 9mm; }
+      .sticker .st-name { font-size: 6.5pt; font-weight: 700; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%; }
+      .sticker .st-meta { font-size: 6.5pt; font-weight: 700; }
+      .bill-print { padding: 16px; max-width: 360px; margin: 0 auto; font-size: 12px; }
     }
+    #reader { width: 100%; max-width: 360px; margin: 8px auto; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body>
 
-  <!-- ========================================================= -->
-  <!-- TOAST NOTIFICATION CONTAINER (Never uses alert/confirm)   -->
-  <!-- ========================================================= -->
-  <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-xs w-full pointer-events-none no-print"></div>
-
-  <!-- ========================================================= -->
-  <!-- CUSTOM CONFIRMATION MODAL                                 -->
-  <!-- ========================================================= -->
-  <div id="confirm-modal" class="fixed inset-0 z-[9998] modal-backdrop hidden items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-5">
-      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirm Action</h3>
-      <p id="confirm-msg" class="text-sm text-slate-600 mb-5">Are you sure?</p>
-      <div class="flex justify-end gap-2">
-        <button onclick="closeConfirm(false)" class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
-        <button onclick="closeConfirm(true)" class="px-4 py-2 rounded-lg bg-red-600 text-sm font-semibold text-white hover:bg-red-700">Yes, Continue</button>
-      </div>
+  <!-- Top Header -->
+  <div class="topbar">
+    <div class="brand">
+      DN FOOTWEAR AND SPORTS
+      <small>Bus Stand, Siriyari (Pali)</small>
+    </div>
+    <div id="adminSwitchWrap" style="display:none; gap:6px;">
+      <button class="btn btn-accent btn-sm" id="toggleViewBtn" onclick="toggleMode()">Admin Panel</button>
     </div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- PRINT AREA (Used for Bill, Report, Barcode Stickers)      -->
-  <!-- ========================================================= -->
-  <div id="print-area" class="hidden"></div>
-
-  <!-- ========================================================= -->
-  <!-- CUSTOMER VIEW (ZERO ADMIN LINKS / ZERO LOGIN SIGNS)       -->
-  <!-- ========================================================= -->
-  <div id="customer-view" class="hidden flex-col min-h-screen">
-    <!-- Flipkart-style Royal Blue Header -->
-    <header class="bg-fkBlue text-white sticky top-0 z-40 shadow-md">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5">
-        <div class="flex items-center justify-between">
-          <a href="#" onclick="custFilterCategory('All'); return false;" class="flex flex-col leading-tight">
-            <span class="font-extrabold text-lg sm:text-xl tracking-tight italic">DN FOOTWEAR</span>
-            <span class="text-[11px] font-medium text-fkYellow -mt-0.5">&amp; SPORTS <i class="fa-solid fa-bolt ml-0.5"></i></span>
-          </a>
-          <a href="tel:9636422794" class="sm:hidden bg-white/15 px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5">
-            <i class="fa-solid fa-phone"></i> 9636422794
-          </a>
-        </div>
-        <!-- Search bar -->
-        <div class="flex-1 relative">
-          <input id="cust-search" type="text" oninput="renderCustomerProducts()" placeholder="Search shoes, chappal, sandal, sports..." class="w-full pl-4 pr-10 py-2 rounded-lg text-sm text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-fkYellow shadow-sm" />
-          <i class="fa-solid fa-magnifying-glass text-fkBlue absolute right-3.5 top-2.5 text-sm"></i>
-        </div>
-        <!-- Contact CTA -->
-        <div class="hidden sm:flex items-center gap-3 shrink-0">
-          <a href="tel:9636422794" class="text-xs font-semibold hover:text-fkYellow flex items-center gap-1.5">
-            <i class="fa-solid fa-phone"></i> 9636422794
-          </a>
-          <a href="https://wa.me/917733909765?text=Hello%20DN%20Footwear%2C%20I%20want%20to%20enquire%20about%20footwear." target="_blank" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow">
-            <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Order
-          </a>
-        </div>
-      </div>
-
-      <!-- Category Strip -->
-      <div class="bg-white text-slate-800 border-b border-slate-200 shadow-sm">
-        <div id="cust-cat-strip" class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center gap-2 overflow-x-auto no-scrollbar py-2">
-          <!-- Populated by JS -->
-        </div>
-      </div>
-    </header>
-
-    <!-- Multi-Ratio Hero Banner Slider -->
-    <section id="cust-banner-section" class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3">
-      <div id="cust-banner-wrapper" class="relative w-full overflow-hidden rounded-xl shadow bg-slate-900">
-        <div id="cust-banner-track" class="flex transition-transform duration-500 ease-out h-full"></div>
-        <button onclick="moveBanner(-1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-slate-900 shadow flex items-center justify-center"><i class="fa-solid fa-chevron-left"></i></button>
-        <button onclick="moveBanner(1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-slate-900 shadow flex items-center justify-center"><i class="fa-solid fa-chevron-right"></i></button>
-        <div id="cust-banner-dots" class="absolute bottom-2.5 left-1/2 -translate-x-1/2 flex gap-1.5"></div>
-      </div>
-    </section>
-
-    <!-- Subcategory Filter Pills -->
-    <div class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4 flex items-center justify-between flex-wrap gap-2">
-      <div id="cust-subcat-strip" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
-      <div class="text-xs font-semibold text-slate-500" id="cust-product-count"></div>
+  <!-- ================= CUSTOMER VIEW (No Admin Icon!) ================= -->
+  <div id="customerView">
+    <div class="search-bar">
+      <input type="text" id="custSearch" placeholder="Shoes, Chappal, Sandal search karein..." oninput="renderCustomerCatalog()" />
+      <select id="custCatFilter" onchange="renderCustomerCatalog()">
+        <option value="All">All Categories</option>
+      </select>
     </div>
+
+    <!-- Top Slider -->
+    <div class="slider-wrap" id="custSliderWrap" style="display:none;">
+      <div class="slides" id="custSlides"></div>
+      <button class="slide-btn prev" onclick="moveSlide(-1)">&#10094;</button>
+      <button class="slide-btn next" onclick="moveSlide(1)">&#10095;</button>
+    </div>
+
+    <!-- Category Pills -->
+    <div class="cat-strip" id="catStrip"></div>
 
     <!-- Product Grid -->
-    <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 flex-1">
-      <div id="cust-product-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4"></div>
-    </main>
-
-    <!-- Customer Footer (Strictly NO admin login link!) -->
-    <footer class="bg-slate-900 text-slate-300 mt-10">
-      <div class="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-sm">
-        <div>
-          <h4 class="text-white font-bold text-base mb-2 italic">DN FOOTWEAR AND SPORTS</h4>
-          <p class="text-slate-400 text-xs leading-relaxed">Near Bus Stand, Siriyari, Rajasthan<br>Quality Mens, Ladies, Kids Footwear &amp; Sports Accessories.</p>
-        </div>
-        <div>
-          <h4 class="text-white font-semibold mb-2">Contact &amp; Orders</h4>
-          <p class="text-xs text-slate-400 mb-1"><i class="fa-solid fa-phone mr-1.5 text-fkYellow"></i> Calling: <a href="tel:9636422794" class="text-white hover:underline">9636422794</a></p>
-          <p class="text-xs text-slate-400"><i class="fa-brands fa-whatsapp mr-1.5 text-emerald-400"></i> WhatsApp Order: <a href="https://wa.me/917733909765" target="_blank" class="text-white hover:underline">7733909765</a></p>
-        </div>
-        <div>
-          <h4 class="text-white font-semibold mb-2">Store Promise</h4>
-          <p class="text-xs text-slate-400">100% Genuine Products • Best Local Rates • Easy In-Store Exchange</p>
-        </div>
-      </div>
-      <div class="border-t border-slate-800 text-center py-3 text-xs text-slate-500">
-        &copy; <span id="cust-year"></span> DN FOOTWEAR AND SPORTS. All rights reserved.
-      </div>
-    </footer>
+    <div class="grid" id="custGrid"></div>
   </div>
 
-  <!-- ========================================================= -->
-  <!-- CUSTOMER PRODUCT DETAIL MODAL                             -->
-  <!-- ========================================================= -->
-  <div id="cust-product-modal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-3 sm:p-6">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto relative">
-      <button onclick="closeProductModal()" class="absolute top-3 right-3 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-slate-100 shadow flex items-center justify-center text-slate-700"><i class="fa-solid fa-xmark text-lg"></i></button>
-      <div id="cust-modal-body" class="p-4 sm:p-6"></div>
+  <!-- ================= ADMIN VIEW ================= -->
+  <div id="adminView" style="display:none;">
+    <div class="admin-nav">
+      <button class="active" onclick="showTab('dash', this)">Dashboard</button>
+      <button onclick="showTab('stock', this)">Stock Add / List</button>
+      <button onclick="showTab('sales', this)">Bikri & Scan</button>
+      <button onclick="showTab('barcode', this)">Barcode & 56-A4</button>
+      <button onclick="showTab('return', this)">Return / Exchange</button>
+      <button onclick="showTab('udhar', this)">Udhar Khata</button>
+      <button onclick="showTab('supplier', this)">Supplier Khata</button>
+      <button onclick="showTab('expense', this)">Daily Kharcha</button>
+      <button onclick="showTab('slider', this)">Slider & Sync</button>
     </div>
-  </div>
 
-  <!-- ========================================================= -->
-  <!-- ADMIN PIN LOCK MODAL                                      -->
-  <!-- ========================================================= -->
-  <div id="admin-pin-modal" class="fixed inset-0 z-[100] modal-backdrop hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-xs w-full p-6 text-center">
-      <div class="w-14 h-14 rounded-full bg-fkBlue/10 text-fkBlue flex items-center justify-center mx-auto mb-3 text-2xl"><i class="fa-solid fa-shield-halved"></i></div>
-      <h2 class="text-lg font-extrabold text-slate-900">Admin Panel Login</h2>
-      <p class="text-xs text-slate-500 mb-4">DN Footwear &amp; Sports Management</p>
-      <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="Enter PIN (default: 1234)" class="w-full text-center text-xl tracking-widest font-bold py-2.5 px-4 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-fkBlue mb-3" onkeydown="if(event.key==='Enter') verifyAdminPin()" />
-      <p id="admin-pin-error" class="text-xs text-red-600 font-semibold mb-3 hidden">Incorrect PIN. Try again.</p>
-      <button onclick="verifyAdminPin()" class="w-full bg-fkBlue hover:bg-fkDarkBlue text-white font-bold py-2.5 rounded-xl shadow mb-2">Unlock Admin Panel</button>
-      <button onclick="switchToCustomerView()" class="w-full text-xs font-semibold text-slate-500 hover:text-slate-800 py-1.5">Go to Customer Store</button>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- ADMIN PANEL (ACCESSED ONLY VIA ?admin=true OR #admin)     -->
-  <!-- ========================================================= -->
-  <div id="admin-view" class="hidden min-h-screen flex-col bg-slate-100">
-    <!-- Admin Top Header -->
-    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow">
-      <div class="px-3 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <button onclick="toggleAdminSidebar()" class="lg:hidden w-9 h-9 rounded-lg bg-slate-800 flex items-center justify-center"><i class="fa-solid fa-bars"></i></button>
-          <div>
-            <h1 class="font-extrabold text-sm sm:text-base tracking-tight text-white">DN FOOTWEAR <span class="text-fkYellow">ADMIN POS</span></h1>
-            <p class="text-[11px] text-slate-400 hidden sm:block">Inventory • Barcode • Sales • Khata • Storefront</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button onclick="copyCustomerLink()" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700">
-            <i class="fa-solid fa-link"></i> Copy Customer Link
-          </button>
-          <button onclick="switchToCustomerView()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-fkBlue hover:bg-fkDarkBlue text-xs font-bold text-white shadow">
-            <i class="fa-solid fa-store"></i> <span class="hidden sm:inline">Customer View</span>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <div class="flex flex-1 relative">
-      <!-- Admin Sidebar -->
-      <aside id="admin-sidebar" class="fixed lg:sticky top-[52px] sm:top-[56px] left-0 z-30 h-[calc(100vh-56px)] w-60 bg-white border-r border-slate-200 overflow-y-auto transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0 shadow-lg lg:shadow-none">
-        <nav class="p-3 flex flex-col gap-1" id="admin-nav"></nav>
-      </aside>
-      <div id="admin-sidebar-overlay" onclick="toggleAdminSidebar()" class="fixed inset-0 bg-black/40 z-20 hidden lg:hidden"></div>
-
-      <!-- Admin Main Content -->
-      <main class="flex-1 p-3 sm:p-5 lg:p-6 max-w-full overflow-x-hidden" id="admin-main"></main>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- ADMIN GENERIC MODAL (Add/Edit Stock, Sale, Udhar, etc.)   -->
-  <!-- ========================================================= -->
-  <div id="admin-modal" class="fixed inset-0 z-50 modal-backdrop hidden items-center justify-center p-3 sm:p-5">
-    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto relative">
-      <div class="sticky top-0 bg-white border-b border-slate-200 px-5 py-3.5 flex items-center justify-between z-10 rounded-t-2xl">
-        <h3 id="admin-modal-title" class="font-bold text-base sm:text-lg text-slate-900">Modal</h3>
-        <button onclick="closeAdminModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <div id="admin-modal-body" class="p-4 sm:p-6"></div>
-    </div>
-  </div>
-
-  <!-- ========================================================= -->
-  <!-- APPLICATION JAVASCRIPT                                    -->
-  <!-- ========================================================= -->
-  <script>
-    /*************************************************************************
-     * 1. STATE, CONSTANTS & INITIAL SAMPLE DATA
-     *************************************************************************/
-    const STORAGE_KEY = 'dn_footwear_pos_v1';
-    const MENS_SIZES = ['5', '6', '7', '8', '9', '10', '11', '12'];
-    const LADIES_SIZES = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'];
-    const KIDS_SIZE_GROUPS = ['11-1', '2-5', '6-9'];
-
-    const SUBCATS = {
-      Mens: ['Shoes', 'Chappal', 'Sandal'],
-      Ladies: ['Shoes', 'Chappal', 'Sandal'],
-      Kids: ['Shoes', 'Chappal', 'Sandal'],
-      Other: ['Socks', 'Wallet', 'Belt', 'Sunglasses', 'Accessories']
-    };
-
-    const DEFAULT_STATE = {
-      settings: {
-        shopName: 'DN FOOTWEAR AND SPORTS',
-        address: 'Near Bus Stand, Siriyari, Rajasthan',
-        phone: '9636422794',
-        whatsapp: '7733909765',
-        adminPin: '1234',
-        autoSlide: true,
-        slideRatio: '16:9',
-        githubRepo: '',
-        firebaseUrl: ''
-      },
-      banners: [
-        {
-          id: 'bn_1',
-          type: 'image',
-          url: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=1400&q=80',
-          title: 'Mega Sports Shoes Collection',
-          subtitle: 'Campus • Sparx • Brooks — Best Local Prices',
-          ratio: '16:9'
-        },
-        {
-          id: 'bn_2',
-          type: 'image',
-          url: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=1400&q=80',
-          title: 'New Mens & Ladies Arrivals',
-          subtitle: 'Visit DN Footwear & Sports, Near Bus Stand, Siriyari',
-          ratio: '16:9'
-        }
-      ],
-      products: [
-        {
-          id: 'p_101',
-          barcode: 'DNF101',
-          name: 'Campus Oxyfit Running Shoes',
-          category: 'Mens',
-          subCategory: 'Shoes',
-          purchasePrice: 620,
-          mrp: 1299,
-          sellingPrice: 899,
-          media: [
-            { type: 'image', url: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&q=80' },
-            { type: 'image', url: 'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=700&q=80' }
-          ],
-          sizes: {
-            '5': { qty: 2, price: 899, mrp: 1299 },
-            '6': { qty: 4, price: 899, mrp: 1299 },
-            '7': { qty: 5, price: 899, mrp: 1299 },
-            '8': { qty: 6, price: 899, mrp: 1299 },
-            '9': { qty: 0, price: 899, mrp: 1299 },
-            '10': { qty: 3, price: 899, mrp: 1299 },
-            '11': { qty: 1, price: 899, mrp: 1299 },
-            '12': { qty: 0, price: 899, mrp: 1299 }
-          }
-        },
-        {
-          id: 'p_102',
-          barcode: 'DNF102',
-          name: 'Brooks Pro Cushion Sports',
-          category: 'Mens',
-          subCategory: 'Shoes',
-          purchasePrice: 950,
-          mrp: 1999,
-          sellingPrice: 1399,
-          media: [
-            { type: 'image', url: 'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=700&q=80' }
-          ],
-          sizes: {
-            '6': { qty: 2, price: 1399, mrp: 1999 },
-            '7': { qty: 4, price: 1399, mrp: 1999 },
-            '8': { qty: 5, price: 1399, mrp: 1999 },
-            '9': { qty: 2, price: 1399, mrp: 1999 },
-            '10': { qty: 0, price: 1399, mrp: 1999 }
-          }
-        },
-        {
-          id: 'p_103',
-          barcode: 'DNF103',
-          name: 'Sparx Comfort Mens Sandal',
-          category: 'Mens',
-          subCategory: 'Sandal',
-          purchasePrice: 380,
-          mrp: 799,
-          sellingPrice: 549,
-          media: [
-            { type: 'image', url: 'https://images.unsplash.com/photo-1603808033192-082d6919d3e1?w=700&q=80' }
-          ],
-          sizes: {
-            '6': { qty: 3, price: 549, mrp: 799 },
-            '7': { qty: 5, price: 549, mrp: 799 },
-            '8': { qty: 4, price: 549, mrp: 799 },
-            '9': { qty: 3, price: 549, mrp: 799 },
-            '10': { qty: 2, price: 549, mrp: 799 }
-          }
-        },
-        {
-          id: 'p_104',
-          barcode: 'DNF104',
-          name: 'Stylish Ladies Heel Sandal',
-          category: 'Ladies',
-          subCategory: 'Sandal',
-          purchasePrice: 320,
-          mrp: 699,
-          sellingPrice: 499,
-          media: [
-            { type: 'image', url: 'https://images.unsplash.com/photo-1543163521-1bf539c55dd2?w=700&q=80' }
-          ],
-          sizes: {
-            '4': { qty: 3, price: 499, mrp: 699 },
-            '5': { qty: 5, price: 499, mrp: 699 },
-            '6': { qty: 4, price: 499, mrp: 699 },
-            '7': { qty: 2, price: 499, mrp: 699 },
-            '8': { qty: 0, price: 499, mrp: 699 }
-          }
-        },
-        {
-          id: 'p_105',
-          barcode: 'DNF105',
-          name: 'Kids Soft Velcro Sports Shoes',
-          category: 'Kids',
-          subCategory: 'Shoes',
-          purchasePrice: 280,
-          mrp: 699,
-          sellingPrice: 449,
-          media: [
-            { type: 'image', url: 'https://images.unsplash.com/photo-1514989940723-e8e51635b782?w=700&q=80' }
-          ],
-          sizes: {
-            '11-1': { qty: 6, price: 399, mrp: 599 },
-            '2-5': { qty: 4, price: 449, mrp: 699 },
-            '6-9': { qty: 2, price: 499, mrp: 799 }
-          }
-        },
-        {
-          id: 'p_106',
-          barcode: 'DNF106',
-          name: 'Sports Ankle Socks (Pack of 3)',
-          category: 'Other',
-          subCategory: 'Socks',
-          purchasePrice: 65,
-          mrp: 199,
-          sellingPrice: 120,
-          media: [
-            { type: 'image', url: 'https://images.unsplash.com/photo-1586350977771-b3b0abd50c82?w=700&q=80' }
-          ],
-          sizes: {
-            'Free': { qty: 25, price: 120, mrp: 199 }
-          }
-        }
-      ],
-      sales: [
-        {
-          id: 's_1',
-          date: new Date().toISOString().slice(0, 10),
-          time: '10:15',
-          productId: 'p_101',
-          productName: 'Campus Oxyfit Running Shoes',
-          size: '8',
-          qty: 1,
-          purchasePrice: 620,
-          mrp: 1299,
-          price: 880,
-          mode: 'UPI',
-          customerName: 'Rahul Sharma',
-          manual: false
-        }
-      ],
-      udhar: [
-        { id: 'u_1', date: new Date().toISOString().slice(0, 10), name: 'Mahesh Kumar', phone: '9876543210', item: 'Sparx Sandal Size 8', total: 549, paid: 200, note: 'Will pay next week' }
-      ],
-      suppliers: [
-        { id: 'sup_1', date: new Date().toISOString().slice(0, 10), name: 'Jaipur Footwear Distributors', phone: '9829012345', item: 'Campus & Sparx Stock', total: 25000, paid: 15000 }
-      ],
-      expenses: [
-        { id: 'exp_1', date: new Date().toISOString().slice(0, 10), title: 'Tea & Snacks', amount: 60, note: 'Daily shop' }
-      ],
-      returns: []
-    };
-
-    let state = loadState();
-    let activeTab = 'dashboard';
-    let custCategory = 'All';
-    let custSubCat = 'All';
-    let bannerIndex = 0;
-    let bannerTimer = null;
-    let adminUnlocked = false;
-    let confirmCallback = null;
-    let html5QrScanner = null;
-    let tempProductMedia = [];
-    let tempProductSizes = {};
-    let editingProductId = null;
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(DEFAULT_STATE);
-        const parsed = JSON.parse(raw);
-        return { ...structuredClone(DEFAULT_STATE), ...parsed, settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) } };
-      } catch (e) {
-        return structuredClone(DEFAULT_STATE);
-      }
-    }
-
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { showToast('Storage limit reached! Use smaller images/URLs.', 'error'); }
-    }
-
-    function uid(prefix = 'id') { return prefix + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6); }
-    function todayStr() { return new Date().toISOString().slice(0, 10); }
-    function formatINR(n) { return '₹' + Number(n || 0).toLocaleString('en-IN'); }
-
-    /*************************************************************************
-     * 2. TOAST & CUSTOM CONFIRM
-     *************************************************************************/
-    function showToast(msg, type = 'success') {
-      const box = document.getElementById('toast-container');
-      const colors = {
-        success: 'bg-emerald-600 text-white',
-        error: 'bg-red-600 text-white',
-        info: 'bg-slate-800 text-white'
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
-      el.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : type === 'info' ? 'fa-circle-info' : 'fa-circle-check'}"></i><span>${msg}</span>`;
-      box.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
-    }
-
-    function askConfirm(title, msg, onYes) {
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-msg').textContent = msg;
-      confirmCallback = onYes;
-      const m = document.getElementById('confirm-modal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeConfirm(yes) {
-      const m = document.getElementById('confirm-modal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-      if (yes && confirmCallback) confirmCallback();
-      confirmCallback = null;
-    }
-
-    /*************************************************************************
-     * 3. VIEW ROUTING (?admin=true or #admin strictly separates panels)
-     *************************************************************************/
-    function isAdminRoute() {
-      const params = new URLSearchParams(window.location.search);
-      return params.get('admin') === 'true' || window.location.hash === '#admin';
-    }
-
-    function initApp() {
-      document.getElementById('cust-year').textContent = new Date().getFullYear();
-      if (isAdminRoute()) {
-        document.getElementById('customer-view').classList.add('hidden');
-        document.getElementById('customer-view').classList.remove('flex');
-        if (adminUnlocked) {
-          showAdminView();
-        } else {
-          const pinModal = document.getElementById('admin-pin-modal');
-          pinModal.classList.remove('hidden'); pinModal.classList.add('flex');
-          setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
-        }
-      } else {
-        showCustomerView();
-      }
-    }
-
-    function verifyAdminPin() {
-      const val = document.getElementById('admin-pin-input').value.trim();
-      if (val === String(state.settings.adminPin || '1234')) {
-        adminUnlocked = true;
-        document.getElementById('admin-pin-error').classList.add('hidden');
-        document.getElementById('admin-pin-modal').classList.add('hidden');
-        document.getElementById('admin-pin-modal').classList.remove('flex');
-        showAdminView();
-      } else {
-        document.getElementById('admin-pin-error').classList.remove('hidden');
-      }
-    }
-
-    function showAdminView() {
-      document.getElementById('customer-view').classList.add('hidden');
-      document.getElementById('customer-view').classList.remove('flex');
-      document.getElementById('admin-view').classList.remove('hidden');
-      document.getElementById('admin-view').classList.add('flex');
-      renderAdminNav();
-      switchAdminTab(activeTab);
-    }
-
-    function showCustomerView() {
-      stopScanner();
-      document.getElementById('admin-view').classList.add('hidden');
-      document.getElementById('admin-view').classList.remove('flex');
-      document.getElementById('admin-pin-modal').classList.add('hidden');
-      document.getElementById('admin-pin-modal').classList.remove('flex');
-      document.getElementById('customer-view').classList.remove('hidden');
-      document.getElementById('customer-view').classList.add('flex');
-      renderCustomerCategories();
-      renderCustomerBanners();
-      renderCustomerProducts();
-    }
-
-    function switchToCustomerView() {
-      history.replaceState(null, '', window.location.pathname);
-      showCustomerView();
-    }
-
-    function copyCustomerLink() {
-      const url = window.location.origin + window.location.pathname;
-      const ta = document.createElement('textarea');
-      ta.value = url;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      showToast('Customer link copied to clipboard!');
-    }
-
-    /*************************************************************************
-     * 4. CUSTOMER STOREFRONT (Flipkart/Amazon UI, NO Admin signs)
-     *************************************************************************/
-    function renderCustomerCategories() {
-      const cats = [
-        { key: 'All', icon: 'fa-border-all', label: 'All' },
-        { key: 'Mens', icon: 'fa-person', label: 'Mens' },
-        { key: 'Ladies', icon: 'fa-person-dress', label: 'Ladies' },
-        { key: 'Kids', icon: 'fa-child', label: 'Kids' },
-        { key: 'Other', icon: 'fa-bag-shopping', label: 'Other' }
-      ];
-      document.getElementById('cust-cat-strip').innerHTML = cats.map(c => `
-        <button onclick="custFilterCategory('${c.key}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap flex items-center gap-1.5 transition ${custCategory === c.key ? 'bg-fkBlue text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">
-          <i class="fa-solid ${c.icon}"></i> ${c.label}
-        </button>
-      `).join('');
-
-      const subStrip = document.getElementById('cust-subcat-strip');
-      if (custCategory === 'All') {
-        subStrip.innerHTML = '';
-      } else {
-        const subs = ['All', ...(SUBCATS[custCategory] || [])];
-        subStrip.innerHTML = subs.map(s => `
-          <button onclick="custFilterSubCat('${s}')" class="px-3 py-1 rounded-lg text-xs font-semibold border whitespace-nowrap ${custSubCat === s ? 'border-fkBlue bg-fkBlue/10 text-fkBlue' : 'border-slate-300 bg-white text-slate-600'}">${s}</button>
-        `).join('');
-      }
-    }
-
-    function custFilterCategory(cat) {
-      custCategory = cat;
-      custSubCat = 'All';
-      renderCustomerCategories();
-      renderCustomerProducts();
-    }
-    function custFilterSubCat(sub) {
-      custSubCat = sub;
-      renderCustomerCategories();
-      renderCustomerProducts();
-    }
-
-    function getAspectClass(ratio) {
-      switch (ratio) {
-        case '4:3': return 'aspect-[4/3]';
-        case '1:1': return 'aspect-square max-h-[420px] mx-auto';
-        case '9:16': return 'aspect-[9/16] max-h-[500px] mx-auto';
-        case 'auto': return 'h-48 sm:h-72 md:h-80';
-        default: return 'aspect-[16/9] max-h-[380px]';
-      }
-    }
-
-    function renderCustomerBanners() {
-      const sec = document.getElementById('cust-banner-section');
-      const wrapper = document.getElementById('cust-banner-wrapper');
-      const track = document.getElementById('cust-banner-track');
-      const dots = document.getElementById('cust-banner-dots');
-      if (!state.banners || state.banners.length === 0) { sec.classList.add('hidden'); return; }
-      sec.classList.remove('hidden');
-
-      const ratio = state.settings.slideRatio || '16:9';
-      wrapper.className = `relative w-full overflow-hidden rounded-xl shadow bg-slate-900 ${getAspectClass(ratio)}`;
-
-      track.innerHTML = state.banners.map(b => `
-        <div class="w-full h-full shrink-0 relative">
-          ${b.type === 'video'
-            ? `<video src="${b.url}" class="w-full h-full object-cover" autoplay muted loop playsinline></video>`
-            : `<img src="${b.url}" alt="${b.title || 'Banner'}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/1200x500/2874F0/FFFFFF?text=DN+FOOTWEAR'" />`
-          }
-          ${(b.title || b.subtitle) ? `
-          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4 sm:p-6 text-white">
-            ${b.title ? `<h2 class="text-base sm:text-2xl font-extrabold leading-tight">${b.title}</h2>` : ''}
-            ${b.subtitle ? `<p class="text-xs sm:text-sm text-slate-200 mt-0.5">${b.subtitle}</p>` : ''}
-          </div>` : ''}
-        </div>
-      `).join('');
-
-      dots.innerHTML = state.banners.map((_, i) => `
-        <button onclick="goToBanner(${i})" class="w-2.5 h-2.5 rounded-full transition ${i === bannerIndex ? 'bg-fkYellow scale-110' : 'bg-white/60'}"></button>
-      `).join('');
-      applyBannerTransform();
-
-      clearInterval(bannerTimer);
-      if (state.settings.autoSlide && state.banners.length > 1) {
-        bannerTimer = setInterval(() => moveBanner(1), 4000);
-      }
-    }
-
-    function applyBannerTransform() {
-      const track = document.getElementById('cust-banner-track');
-      if (track) track.style.transform = `translateX(-${bannerIndex * 100}%)`;
-      const dots = document.querySelectorAll('#cust-banner-dots button');
-      dots.forEach((d, i) => d.className = `w-2.5 h-2.5 rounded-full transition ${i === bannerIndex ? 'bg-fkYellow scale-110' : 'bg-white/60'}`);
-    }
-    function moveBanner(dir) {
-      if (!state.banners.length) return;
-      bannerIndex = (bannerIndex + dir + state.banners.length) % state.banners.length;
-      applyBannerTransform();
-    }
-    function goToBanner(i) { bannerIndex = i; applyBannerTransform(); }
-
-    function renderCustomerProducts() {
-      const q = (document.getElementById('cust-search').value || '').toLowerCase().trim();
-      const filtered = state.products.filter(p => {
-        if (custCategory !== 'All' && p.category !== custCategory) return false;
-        if (custSubCat !== 'All' && p.subCategory !== custSubCat) return false;
-        if (q && !(p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q) || p.subCategory.toLowerCase().includes(q))) return false;
-        return true;
-      });
-      document.getElementById('cust-product-count').textContent = `${filtered.length} product${filtered.length === 1 ? '' : 's'}`;
-
-      const grid = document.getElementById('cust-product-grid');
-      if (!filtered.length) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-xl p-10 text-center text-slate-500 shadow-sm"><i class="fa-solid fa-shoe-prints text-3xl mb-2 text-slate-300"></i><p class="font-semibold">No footwear found in this category.</p></div>`;
-        return;
-      }
-
-      grid.innerHTML = filtered.map(p => {
-        const firstMedia = (p.media && p.media[0]) ? p.media[0] : { type: 'image', url: 'https://placehold.co/500x500/f1f5f9/64748b?text=No+Image' };
-        const disc = p.mrp > p.sellingPrice ? Math.round(((p.mrp - p.sellingPrice) / p.mrp) * 100) : 0;
-        const sizeEntries = Object.entries(p.sizes || {});
-        return `
-          <div onclick="openProductModal('${p.id}')" class="bg-white rounded-xl border border-slate-100 shadow-sm hover:shadow-lg transition cursor-pointer overflow-hidden flex flex-col group">
-            <div class="relative aspect-square bg-slate-50 overflow-hidden">
-              ${firstMedia.type === 'video'
-                ? `<video src="${firstMedia.url}" class="w-full h-full object-cover" muted loop playsinline></video>`
-                : `<img src="${firstMedia.url}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" onerror="this.src='https://placehold.co/500x500/f1f5f9/64748b?text=DN+Footwear'" />`
-              }
-              ${disc > 0 ? `<span class="absolute top-2 left-2 bg-fkGreen text-white text-[10px] font-bold px-2 py-0.5 rounded">${disc}% OFF</span>` : ''}
-            </div>
-            <div class="p-3 flex flex-col flex-1">
-              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">${p.category} • ${p.subCategory}</span>
-              <h3 class="text-xs sm:text-sm font-bold text-slate-900 line-clamp-2 mt-0.5">${p.name}</h3>
-              <div class="flex items-baseline gap-1.5 mt-1.5">
-                <span class="text-sm sm:text-base font-extrabold text-slate-900">${formatINR(p.sellingPrice)}</span>
-                ${p.mrp > p.sellingPrice ? `<span class="text-[11px] text-slate-400 line-through">${formatINR(p.mrp)}</span>` : ''}
-              </div>
-              <div class="flex flex-wrap gap-1 mt-2">
-                ${sizeEntries.map(([sz, info]) => {
-                  const oos = Number(info.qty) <= 0;
-                  return `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded border ${oos ? 'size-oos border-slate-200' : 'border-emerald-200 bg-emerald-50 text-emerald-800'}">${sz}</span>`;
-                }).join('')}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    let modalMediaIdx = 0;
-    let modalSelectedSize = '';
-    function openProductModal(id) {
-      const p = state.products.find(x => x.id === id);
-      if (!p) return;
-      modalMediaIdx = 0;
-      const availSizes = Object.entries(p.sizes || {}).filter(([_, v]) => Number(v.qty) > 0);
-      modalSelectedSize = availSizes.length ? availSizes[0][0] : '';
-      renderProductModalContent(p);
-      const m = document.getElementById('cust-product-modal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeProductModal() {
-      const m = document.getElementById('cust-product-modal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
-    function renderProductModalContent(p) {
-      const media = (p.media && p.media.length) ? p.media : [{ type: 'image', url: 'https://placehold.co/600x600/f1f5f9/64748b?text=DN+Footwear' }];
-      const activeMedia = media[modalMediaIdx] || media[0];
-      const szObj = p.sizes && modalSelectedSize && p.sizes[modalSelectedSize] ? p.sizes[modalSelectedSize] : null;
-      const displayPrice = szObj ? szObj.price : p.sellingPrice;
-      const displayMrp = szObj ? (szObj.mrp || p.mrp) : p.mrp;
-      const disc = displayMrp > displayPrice ? Math.round(((displayMrp - displayPrice) / displayMrp) * 100) : 0;
-
-      const waMsg = encodeURIComponent(`Hello DN Footwear & Sports,\nI want to order:\n*${p.name}*\nSize: ${modalSelectedSize || 'Please confirm'}\nPrice: ${formatINR(displayPrice)}`);
-
-      document.getElementById('cust-modal-body').innerHTML = `
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <div class="aspect-square rounded-xl bg-slate-100 overflow-hidden relative border border-slate-200">
-              ${activeMedia.type === 'video'
-                ? `<video src="${activeMedia.url}" class="w-full h-full object-cover" controls autoplay playsinline></video>`
-                : `<img src="${activeMedia.url}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/600x600/f1f5f9/64748b?text=DN+Footwear'" />`
-              }
-              ${media.length > 1 ? `
-                <button onclick="modalSlideMedia('${p.id}', -1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-                <button onclick="modalSlideMedia('${p.id}', 1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center"><i class="fa-solid fa-chevron-right text-xs"></i></button>
-              ` : ''}
-            </div>
-            ${media.length > 1 ? `
-              <div class="flex gap-2 mt-2.5 overflow-x-auto no-scrollbar">
-                ${media.map((m, i) => `
-                  <button onclick="modalMediaIdx=${i}; renderProductModalContent(state.products.find(x=>x.id==='${p.id}'))" class="w-14 h-14 rounded-lg overflow-hidden border-2 shrink-0 ${i === modalMediaIdx ? 'border-fkBlue' : 'border-transparent'}">
-                    ${m.type === 'video' ? `<div class="w-full h-full bg-slate-800 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-play"></i></div>` : `<img src="${m.url}" class="w-full h-full object-cover" />`}
-                  </button>
-                `).join('')}
-              </div>
-            ` : ''}
-          </div>
-          <div class="flex flex-col">
-            <span class="text-xs font-bold uppercase text-fkBlue tracking-wider">${p.category} • ${p.subCategory}</span>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">${p.name}</h2>
-            <div class="flex items-baseline gap-2.5 mt-3">
-              <span class="text-2xl sm:text-3xl font-extrabold text-slate-900">${formatINR(displayPrice)}</span>
-              ${displayMrp > displayPrice ? `<span class="text-base text-slate-400 line-through">${formatINR(displayMrp)}</span>` : ''}
-              ${disc > 0 ? `<span class="text-sm font-bold text-fkGreen">${disc}% off</span>` : ''}
-            </div>
-            <div class="mt-5">
-              <p class="text-xs font-bold text-slate-600 uppercase mb-2">Select Size <span class="font-normal text-slate-400">(Crossed sizes are out of stock)</span></p>
-              <div class="flex flex-wrap gap-2">
-                ${Object.entries(p.sizes || {}).map(([sz, info]) => {
-                  const oos = Number(info.qty) <= 0;
-                  const active = !oos && modalSelectedSize === sz;
-                  return `<button ${oos ? 'disabled' : `onclick="modalSelectedSize='${sz}'; renderProductModalContent(state.products.find(x=>x.id==='${p.id}'))"`} class="min-w-[48px] px-3 py-2 rounded-lg text-sm font-bold border-2 transition ${oos ? 'size-oos' : active ? 'border-fkBlue bg-fkBlue text-white shadow' : 'border-slate-300 bg-white text-slate-800 hover:border-fkBlue'}">${sz}</button>`;
-                }).join('')}
-              </div>
-            </div>
-            <div class="mt-auto pt-6 flex flex-col sm:flex-row gap-2.5">
-              <a href="https://wa.me/91${state.settings.whatsapp || '7733909765'}?text=${waMsg}" target="_blank" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow flex items-center justify-center gap-2 text-sm">
-                <i class="fa-brands fa-whatsapp text-lg"></i> Order on WhatsApp
-              </a>
-              <a href="tel:${state.settings.phone || '9636422794'}" class="bg-fkOrange hover:bg-orange-600 text-white font-bold py-3 px-4 rounded-xl shadow flex items-center justify-center gap-2 text-sm">
-                <i class="fa-solid fa-phone"></i> Call Store
-              </a>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-    function modalSlideMedia(id, dir) {
-      const p = state.products.find(x => x.id === id);
-      if (!p || !p.media.length) return;
-      modalMediaIdx = (modalMediaIdx + dir + p.media.length) % p.media.length;
-      renderProductModalContent(p);
-    }
-
-    /*************************************************************************
-     * 5. ADMIN NAVIGATION & SIDEBAR
-     *************************************************************************/
-    const ADMIN_TABS = [
-      { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-line' },
-      { id: 'sales', label: 'Sales & Reports', icon: 'fa-receipt' },
-      { id: 'scanner', label: 'Barcode Scan / Sale', icon: 'fa-barcode' },
-      { id: 'stock', label: 'Stock & Products', icon: 'fa-boxes-stacked' },
-      { id: 'barcodes', label: 'Barcode Generator', icon: 'fa-qrcode' },
-      { id: 'udhar', label: 'Udhar Khata', icon: 'fa-book-open' },
-      { id: 'returns', label: 'Return & Exchange', icon: 'fa-right-left' },
-      { id: 'suppliers', label: 'Supplier Khata', icon: 'fa-truck' },
-      { id: 'expenses', label: 'Daily Kharcha', icon: 'fa-wallet' },
-      { id: 'banners', label: 'Banner Slider', icon: 'fa-images' },
-      { id: 'settings', label: 'Settings & Sync', icon: 'fa-gear' }
-    ];
-
-    function renderAdminNav() {
-      document.getElementById('admin-nav').innerHTML = ADMIN_TABS.map(t => `
-        <button onclick="switchAdminTab('${t.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition ${activeTab === t.id ? 'bg-fkBlue text-white shadow' : 'text-slate-700 hover:bg-slate-100'}">
-          <i class="fa-solid ${t.icon} w-4 text-center"></i>
-          <span>${t.label}</span>
-        </button>
-      `).join('');
-    }
-
-    function toggleAdminSidebar() {
-      const sb = document.getElementById('admin-sidebar');
-      const ov = document.getElementById('admin-sidebar-overlay');
-      sb.classList.toggle('-translate-x-full');
-      ov.classList.toggle('hidden');
-    }
-
-    function switchAdminTab(tab) {
-      stopScanner();
-      activeTab = tab;
-      renderAdminNav();
-      document.getElementById('admin-sidebar').classList.add('-translate-x-full');
-      document.getElementById('admin-sidebar-overlay').classList.add('hidden');
-      const main = document.getElementById('admin-main');
-      if (tab === 'dashboard') renderDashboard(main);
-      else if (tab === 'sales') renderSales(main);
-      else if (tab === 'scanner') renderScanner(main);
-      else if (tab === 'stock') renderStock(main);
-      else if (tab === 'barcodes') renderBarcodeGen(main);
-      else if (tab === 'udhar') renderUdhar(main);
-      else if (tab === 'returns') renderReturns(main);
-      else if (tab === 'suppliers') renderSuppliers(main);
-      else if (tab === 'expenses') renderExpenses(main);
-      else if (tab === 'banners') renderBannersAdmin(main);
-      else if (tab === 'settings') renderSettings(main);
-    }
-
-    function openAdminModal(title, html) {
-      document.getElementById('admin-modal-title').textContent = title;
-      document.getElementById('admin-modal-body').innerHTML = html;
-      const m = document.getElementById('admin-modal');
-      m.classList.remove('hidden'); m.classList.add('flex');
-    }
-    function closeAdminModal() {
-      const m = document.getElementById('admin-modal');
-      m.classList.add('hidden'); m.classList.remove('flex');
-    }
-
-    /*************************************************************************
-     * 6. DASHBOARD (Feature 24: Stock value, Today Cash/UPI, Profit per item)
-     *************************************************************************/
-    function renderDashboard(el) {
-      const today = todayStr();
-      let totalPairs = 0, totalPurchaseVal = 0, totalSellVal = 0;
-      state.products.forEach(p => {
-        Object.values(p.sizes || {}).forEach(s => {
-          const q = Number(s.qty) || 0;
-          totalPairs += q;
-          totalPurchaseVal += q * (Number(p.purchasePrice) || 0);
-          totalSellVal += q * (Number(s.price || p.sellingPrice) || 0);
-        });
-      });
-      const todaySales = state.sales.filter(s => s.date === today);
-      const tCash = todaySales.filter(s => s.mode === 'Cash').reduce((a, b) => a + Number(b.price) * Number(b.qty), 0);
-      const tUpi = todaySales.filter(s => s.mode === 'UPI').reduce((a, b) => a + Number(b.price) * Number(b.qty), 0);
-      const tCredit = todaySales.filter(s => s.mode === 'Credit').reduce((a, b) => a + Number(b.price) * Number(b.qty), 0);
-      const tTotal = tCash + tUpi + tCredit;
-      const tProfit = todaySales.reduce((a, b) => a + ((Number(b.price) - Number(b.purchasePrice || 0)) * Number(b.qty)), 0);
-
-      el.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
-          <div>
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Store Dashboard</h2>
-            <p class="text-xs text-slate-500">Live summary for ${today}</p>
-          </div>
-          <div class="flex gap-2">
-            <button onclick="openAddSaleModal()" class="bg-fkOrange hover:bg-orange-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5"><i class="fa-solid fa-plus"></i> Quick Sale</button>
-            <button onclick="switchAdminTab('stock'); openProductForm()" class="bg-fkBlue hover:bg-fkDarkBlue text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow flex items-center gap-1.5"><i class="fa-solid fa-box"></i> Add Stock</button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <p class="text-xs font-semibold text-slate-500">Total Stock Pairs</p>
-            <p class="text-2xl font-extrabold text-slate-900 mt-1">${totalPairs}</p>
-            <p class="text-[11px] text-slate-400 mt-1">Across ${state.products.length} products</p>
-          </div>
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <p class="text-xs font-semibold text-slate-500">Stock Value (Kharid)</p>
-            <p class="text-2xl font-extrabold text-fkBlue mt-1">${formatINR(totalPurchaseVal)}</p>
-            <p class="text-[11px] text-slate-400 mt-1">Sell Value: ${formatINR(totalSellVal)}</p>
-          </div>
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <p class="text-xs font-semibold text-slate-500">Today's Total Sales</p>
-            <p class="text-2xl font-extrabold text-emerald-600 mt-1">${formatINR(tTotal)}</p>
-            <p class="text-[11px] text-slate-500 mt-1">Cash: ${formatINR(tCash)} • UPI: ${formatINR(tUpi)}</p>
-          </div>
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <p class="text-xs font-semibold text-slate-500">Today's Profit (Munafa)</p>
-            <p class="text-2xl font-extrabold ${tProfit >= 0 ? 'text-emerald-700' : 'text-red-600'} mt-1">${formatINR(tProfit)}</p>
-            <p class="text-[11px] text-slate-400 mt-1">${todaySales.length} sale entries today</p>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-            <h3 class="font-bold text-sm text-slate-900">Today's Sales &amp; Product-wise Profit (Munafa)</h3>
-            <button onclick="switchAdminTab('sales')" class="text-xs font-bold text-fkBlue hover:underline">View All Reports</button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 text-slate-500 uppercase">
-                <tr>
-                  <th class="px-4 py-2.5">Product</th>
-                  <th class="px-3 py-2.5">Size</th>
-                  <th class="px-3 py-2.5">Mode</th>
-                  <th class="px-3 py-2.5">Sale Rate</th>
-                  <th class="px-3 py-2.5">Kharid</th>
-                  <th class="px-3 py-2.5 text-right">Munafa</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${todaySales.length ? todaySales.map(s => {
-                  const prof = (Number(s.price) - Number(s.purchasePrice || 0)) * Number(s.qty);
-                  return `
-                    <tr>
-                      <td class="px-4 py-2.5 font-semibold text-slate-900">${s.productName} <span class="text-slate-400">x${s.qty}</span></td>
-                      <td class="px-3 py-2.5">${s.size}</td>
-                      <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full font-bold ${s.mode === 'UPI' ? 'bg-blue-50 text-blue-700' : s.mode === 'Credit' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">${s.mode}</span></td>
-                      <td class="px-3 py-2.5 font-bold">${formatINR(s.price * s.qty)}</td>
-                      <td class="px-3 py-2.5 text-slate-500">${formatINR((s.purchasePrice || 0) * s.qty)}</td>
-                      <td class="px-3 py-2.5 text-right font-extrabold ${prof >= 0 ? 'text-emerald-600' : 'text-red-600'}">${formatINR(prof)}</td>
-                    </tr>
-                  `;
-                }).join('') : `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No sales recorded today yet.</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    /*************************************************************************
-     * 7. SALES & REPORTS (Features 3, 7, 8, 20, 29)
-     *************************************************************************/
-    let salesFrom = todayStr();
-    let salesTo = todayStr();
-
-    function renderSales(el) {
-      const list = state.sales.filter(s => s.date >= salesFrom && s.date <= salesTo);
-      const cash = list.filter(s => s.mode === 'Cash').reduce((a, b) => a + b.price * b.qty, 0);
-      const upi = list.filter(s => s.mode === 'UPI').reduce((a, b) => a + b.price * b.qty, 0);
-      const credit = list.filter(s => s.mode === 'Credit').reduce((a, b) => a + b.price * b.qty, 0);
-      const total = cash + upi + credit;
-
-      el.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 class="text-xl font-extrabold text-slate-900">Sales &amp; Bikri Report</h2>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="openAddSaleModal()" class="bg-fkOrange hover:bg-orange-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow"><i class="fa-solid fa-plus mr-1"></i> Add Sale / Manual</button>
-            <button onclick="printSalesReport()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow"><i class="fa-solid fa-print mr-1"></i> Print Report</button>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 mb-4 flex flex-wrap items-end gap-3">
-          <div>
-            <label class="block text-[11px] font-bold text-slate-500 mb-1">From Date</label>
-            <input type="date" value="${salesFrom}" onchange="salesFrom=this.value; renderSales(document.getElementById('admin-main'))" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-semibold" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-500 mb-1">To Date</label>
-            <input type="date" value="${salesTo}" onchange="salesTo=this.value; renderSales(document.getElementById('admin-main'))" class="border border-slate-300 rounded-lg px-3 py-1.5 text-xs font-semibold" />
-          </div>
-          <div class="flex flex-wrap gap-2 ml-auto text-xs font-bold">
-            <span class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700">Cash: ${formatINR(cash)}</span>
-            <span class="px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700">UPI: ${formatINR(upi)}</span>
-            <span class="px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700">Credit: ${formatINR(credit)}</span>
-            <span class="px-3 py-1.5 rounded-lg bg-slate-900 text-white">Total: ${formatINR(total)}</span>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
-              <thead class="bg-slate-50 text-slate-500 uppercase">
-                <tr>
-                  <th class="px-4 py-3">Date</th>
-                  <th class="px-3 py-3">Product</th>
-                  <th class="px-3 py-3">Size/Qty</th>
-                  <th class="px-3 py-3">Mode</th>
-                  <th class="px-3 py-3">Amount</th>
-                  <th class="px-3 py-3 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${list.length ? list.map(s => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-3 text-slate-500 whitespace-nowrap">${s.date}</td>
-                    <td class="px-3 py-3 font-semibold text-slate-900">${s.productName}${s.customerName ? `<div class="text-[10px] text-slate-400">Cust: ${s.customerName}</div>` : ''}</td>
-                    <td class="px-3 py-3">${s.size} / x${s.qty}</td>
-                    <td class="px-3 py-3"><span class="px-2 py-0.5 rounded-full font-bold ${s.mode === 'UPI' ? 'bg-blue-50 text-blue-700' : s.mode === 'Credit' ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'}">${s.mode}</span></td>
-                    <td class="px-3 py-3 font-extrabold text-slate-900">${formatINR(s.price * s.qty)}</td>
-                    <td class="px-3 py-3 text-right whitespace-nowrap space-x-1">
-                      <button onclick="printBill('${s.id}')" title="Print Bill" class="p-1.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700"><i class="fa-solid fa-print"></i></button>
-                      <button onclick="openEditSaleModal('${s.id}')" title="Edit Price/Mode" class="p-1.5 rounded bg-blue-50 hover:bg-blue-100 text-fkBlue"><i class="fa-solid fa-pen"></i></button>
-                      <button onclick="deleteSale('${s.id}')" title="Delete & Restore Stock" class="p-1.5 rounded bg-red-50 hover:bg-red-100 text-red-600"><i class="fa-solid fa-trash"></i></button>
-                    </td>
-                  </tr>
-                `).join('') : `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">No sales in selected date range.</td></tr>`}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
-    }
-
-    function openAddSaleModal(prefillProdId = '', prefillSize = '') {
-      const prodOpts = state.products.map(p => `<option value="${p.id}" ${p.id === prefillProdId ? 'selected' : ''}>${p.name} (${p.category})</option>`).join('');
-      openAdminModal('Add Sale (Stock or Manual)', `
-        <form onsubmit="submitNewSale(event)" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Select Product (or leave for Manual)</label>
-              <select id="sale-prod-id" onchange="onSaleProdChange()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-                <option value="">-- Manual Item Entry --</option>
-                ${prodOpts}
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Manual Product Name (if manual)</label>
-              <input id="sale-manual-name" type="text" placeholder="e.g. Custom Slipper" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Size</label>
-              <input id="sale-size" type="text" value="${prefillSize}" placeholder="e.g. 8 or 2-5" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Quantity</label>
-              <input id="sale-qty" type="number" min="1" value="1" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Final Selling Price (per pair, editable for bargaining)</label>
-              <input id="sale-price" type="number" min="0" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-emerald-700" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Payment Mode</label>
-              <select id="sale-mode" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
-                <option value="Cash">Cash</option>
-                <option value="UPI">UPI</option>
-                <option value="Credit">Credit (Udhar)</option>
-              </select>
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-bold text-slate-600 mb-1">Customer Name (Optional)</label>
-              <input id="sale-cust" type="text" placeholder="Walk-in Customer" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-            </div>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm font-semibold">Cancel</button>
-            <button type="submit" class="px-5 py-2 rounded-xl bg-fkOrange hover:bg-orange-600 text-white text-sm font-bold shadow">Complete Sale</button>
-          </div>
-        </form>
-      `);
-      if (prefillProdId) onSaleProdChange(prefillSize);
-    }
-
-    function onSaleProdChange(forcedSize = '') {
-      const pid = document.getElementById('sale-prod-id').value;
-      const p = state.products.find(x => x.id === pid);
-      if (!p) return;
-      const firstSz = forcedSize || Object.keys(p.sizes || {}).find(k => p.sizes[k].qty > 0) || Object.keys(p.sizes || {})[0] || '';
-      document.getElementById('sale-size').value = firstSz;
-      document.getElementById('sale-price').value = (p.sizes && p.sizes[firstSz]) ? p.sizes[firstSz].price : p.sellingPrice;
-    }
-
-    function submitNewSale(e) {
-      e.preventDefault();
-      const pid = document.getElementById('sale-prod-id').value;
-      const manualName = document.getElementById('sale-manual-name').value.trim();
-      const size = document.getElementById('sale-size').value.trim();
-      const qty = Math.max(1, Number(document.getElementById('sale-qty').value) || 1);
-      const price = Number(document.getElementById('sale-price').value) || 0;
-      const mode = document.getElementById('sale-mode').value;
-      const cust = document.getElementById('sale-cust').value.trim();
-
-      let productName = manualName || 'Manual Footwear Item';
-      let purchasePrice = 0;
-      let mrp = price;
-      let isManual = true;
-
-      if (pid) {
-        const p = state.products.find(x => x.id === pid);
-        if (p) {
-          productName = p.name;
-          purchasePrice = Number(p.purchasePrice) || 0;
-          mrp = Number(p.mrp) || price;
-          isManual = false;
-          if (!p.sizes) p.sizes = {};
-          if (p.sizes[size]) {
-            p.sizes[size].qty = Math.max(0, Number(p.sizes[size].qty) - qty);
-          }
-        }
-      }
-
-      const sale = {
-        id: uid('s'),
-        date: todayStr(),
-        time: new Date().toTimeString().slice(0, 5),
-        productId: pid || null,
-        productName,
-        size, qty, purchasePrice, mrp, price, mode,
-        customerName: cust,
-        manual: isManual
-      };
-      state.sales.unshift(sale);
-      if (mode === 'Credit') {
-        state.udhar.unshift({
-          id: uid('u'), date: todayStr(), name: cust || 'Customer', phone: '',
-          item: `${productName} (Sz ${size} x${qty})`, total: price * qty, paid: 0, note: 'Added from Sale'
-        });
-      }
-      saveState();
-      closeAdminModal();
-      showToast('Sale saved & stock updated automatically!');
-      switchAdminTab(activeTab);
-    }
-
-    function openEditSaleModal(id) {
-      const s = state.sales.find(x => x.id === id);
-      if (!s) return;
-      openAdminModal('Edit Sale (Bargaining / Payment Mode)', `
-        <form onsubmit="saveEditSale(event, '${s.id}')" class="space-y-4">
-          <p class="text-sm font-bold text-slate-700">${s.productName} (Size: ${s.size}, Qty: ${s.qty})</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Final Price (per pair)</label>
-              <input id="edit-sale-price" type="number" value="${s.price}" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Payment Mode</label>
-              <select id="edit-sale-mode" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
-                <option value="Cash" ${s.mode === 'Cash' ? 'selected' : ''}>Cash</option>
-                <option value="UPI" ${s.mode === 'UPI' ? 'selected' : ''}>UPI</option>
-                <option value="Credit" ${s.mode === 'Credit' ? 'selected' : ''}>Credit</option>
-              </select>
-            </div>
-          </div>
-          <div class="flex justify-end gap-2">
-            <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm">Cancel</button>
-            <button type="submit" class="px-5 py-2 rounded-xl bg-fkBlue text-white text-sm font-bold">Update Sale</button>
-          </div>
-        </form>
-      `);
-    }
-    function saveEditSale(e, id) {
-      e.preventDefault();
-      const s = state.sales.find(x => x.id === id);
-      if (!s) return;
-      s.price = Number(document.getElementById('edit-sale-price').value) || 0;
-      s.mode = document.getElementById('edit-sale-mode').value;
-      saveState(); closeAdminModal(); showToast('Sale updated!'); switchAdminTab(activeTab);
-    }
-
-    function deleteSale(id) {
-      askConfirm('Delete Sale & Restore Stock?', 'This will delete the sale and automatically add the quantity back to the exact product & size.', () => {
-        const idx = state.sales.findIndex(x => x.id === id);
-        if (idx === -1) return;
-        const s = state.sales[idx];
-        if (!s.manual && s.productId) {
-          const p = state.products.find(x => x.id === s.productId);
-          if (p) {
-            if (!p.sizes) p.sizes = {};
-            if (!p.sizes[s.size]) p.sizes[s.size] = { qty: 0, price: s.price, mrp: s.mrp || s.price };
-            p.sizes[s.size].qty = Number(p.sizes[s.size].qty) + Number(s.qty);
-          }
-        }
-        state.sales.splice(idx, 1);
-        saveState();
-        showToast('Sale deleted & stock restored!');
-        switchAdminTab(activeTab);
-      });
-    }
-
-    function printBill(saleId) {
-      const s = state.sales.find(x => x.id === saleId);
-      if (!s) return;
-      const area = document.getElementById('print-area');
-      area.innerHTML = `
-        <div style="max-width:340px;margin:0 auto;font-family:monospace;font-size:12px;border:1px dashed #333;padding:16px;">
-          <div style="text-align:center;border-bottom:1px dashed #333;padding-bottom:8px;margin-bottom:8px;">
-            <h2 style="font-size:16px;font-weight:bold;margin:0;">${state.settings.shopName}</h2>
-            <p style="margin:2px 0;">${state.settings.address}</p>
-            <p style="margin:2px 0;">Mob: ${state.settings.phone}</p>
-          </div>
-          <p><strong>Date:</strong> ${s.date} ${s.time || ''}</p>
-          <p><strong>Customer:</strong> ${s.customerName || 'Walk-in'}</p>
-          <p><strong>Mode:</strong> ${s.mode}</p>
-          <table style="width:100%;border-top:1px dashed #333;border-bottom:1px dashed #333;margin:8px 0;padding:6px 0;border-collapse:collapse;">
-            <tr><th align="left">Item</th><th>Sz</th><th>Qty</th><th align="right">Amt</th></tr>
-            <tr>
-              <td>${s.productName}</td>
-              <td align="center">${s.size}</td>
-              <td align="center">${s.qty}</td>
-              <td align="right">₹${s.price * s.qty}</td>
-            </tr>
-          </table>
-          <p style="text-align:right;font-size:15px;font-weight:bold;margin:6px 0;">TOTAL: ₹${s.price * s.qty}</p>
-          <p style="text-align:center;margin-top:12px;font-size:11px;">Thank you for shopping! Visit again.</p>
-        </div>
-      `;
-      area.classList.remove('hidden');
-      setTimeout(() => { window.print(); area.classList.add('hidden'); }, 150);
-    }
-
-    function printSalesReport() {
-      const list = state.sales.filter(s => s.date >= salesFrom && s.date <= salesTo);
-      const total = list.reduce((a, b) => a + b.price * b.qty, 0);
-      const area = document.getElementById('print-area');
-      area.innerHTML = `
-        <div style="font-family:Inter,sans-serif;padding:16px;">
-          <h2 style="margin:0;">${state.settings.shopName} — Sales Report</h2>
-          <p style="font-size:12px;color:#555;">Period: ${salesFrom} to ${salesTo} | Total Sales: ₹${total}</p>
-          <table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:12px;" border="1" cellpadding="6">
-            <thead><tr><th>Date</th><th>Product</th><th>Size</th><th>Qty</th><th>Mode</th><th>Amount</th></tr></thead>
-            <tbody>
-              ${list.map(s => `<tr><td>${s.date}</td><td>${s.productName}</td><td>${s.size}</td><td>${s.qty}</td><td>${s.mode}</td><td>₹${s.price * s.qty}</td></tr>`).join('')}
-            </tbody>
+    <!-- 1. DASHBOARD -->
+    <div id="tab-dash" class="panel active">
+      <div class="stats" id="dashStats"></div>
+      <div class="box">
+        <h3>Aaj ki Bikri & Munafa (Product Wise)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Product</th><th>Size</th><th>Mode</th><th>Rate</th><th>Kharid</th><th>Munafa</th><th>Date</th></tr></thead>
+            <tbody id="dashTodaySales"></tbody>
           </table>
         </div>
-      `;
-      area.classList.remove('hidden');
-      setTimeout(() => { window.print(); area.classList.add('hidden'); }, 150);
-    }
+      </div>
+    </div>
 
-    /*************************************************************************
-     * 8. BARCODE CHECK & CAMERA SCANNER (Features 4, 5, 6)
-     *************************************************************************/
-    function renderScanner(el) {
-      el.innerHTML = `
-        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Barcode Check &amp; Quick Sale</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-            <h3 class="font-bold text-sm mb-2">Mobile Camera Scanner</h3>
-            <div id="qr-reader" class="w-full rounded-xl overflow-hidden bg-slate-900 min-h-[220px]"></div>
-            <div class="flex gap-2 mt-3">
-              <button onclick="startScanner()" class="flex-1 bg-fkBlue text-white text-xs font-bold py-2.5 rounded-xl">Start Camera</button>
-              <button onclick="stopScanner()" class="px-4 bg-slate-200 text-slate-700 text-xs font-bold py-2.5 rounded-xl">Stop</button>
-            </div>
-            <div class="mt-4">
-              <label class="block text-xs font-bold text-slate-600 mb-1">Or Type Barcode Manually</label>
-              <div class="flex gap-2">
-                <input id="manual-barcode-input" type="text" placeholder="e.g. DNF101" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase font-bold" onkeydown="if(event.key==='Enter') lookupBarcode(this.value)" />
-                <button onclick="lookupBarcode(document.getElementById('manual-barcode-input').value)" class="bg-slate-900 text-white text-xs font-bold px-4 rounded-xl">Check</button>
-              </div>
-            </div>
-          </div>
-          <div id="scan-result-box" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center justify-center text-slate-400 text-sm">
-            Scan or type a barcode to view stock details &amp; make a quick sale.
-          </div>
-        </div>
-      `;
-    }
-
-    function startScanner() {
-      if (typeof Html5Qrcode === 'undefined') { showToast('Scanner library loading...', 'info'); return; }
-      stopScanner();
-      html5QrScanner = new Html5Qrcode('qr-reader');
-      html5QrScanner.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 220, height: 140 } },
-        (decodedText) => {
-          lookupBarcode(decodedText);
-          showToast('Scanned: ' + decodedText);
-        }, () => {}
-      ).catch(() => showToast('Camera permission denied or unavailable.', 'error'));
-    }
-
-    function stopScanner() {
-      if (html5QrScanner) {
-        try { html5QrScanner.stop().then(() => html5QrScanner.clear()).catch(() => {}); } catch (e) {}
-        html5QrScanner = null;
-      }
-    }
-
-    function lookupBarcode(code) {
-      const c = String(code || '').trim().toUpperCase();
-      const box = document.getElementById('scan-result-box');
-      if (!box) return;
-      const p = state.products.find(x => (x.barcode || '').toUpperCase() === c || x.id.toUpperCase() === c);
-      if (!p) {
-        box.innerHTML = `<div class="text-center text-red-500 font-bold"><i class="fa-solid fa-circle-xmark text-2xl mb-1"></i><p>No product found for "${c}"</p></div>`;
-        return;
-      }
-      box.className = 'bg-white rounded-2xl p-4 shadow-sm border border-slate-100';
-      box.innerHTML = `
-        <div class="flex gap-3 items-center mb-3">
-          <img src="${(p.media && p.media[0]) ? p.media[0].url : 'https://placehold.co/100x100'}" class="w-16 h-16 rounded-xl object-cover border" />
+    <!-- 2. STOCK ADD & LIST -->
+    <div id="tab-stock" class="panel">
+      <div class="box">
+        <h3 id="prodFormTitle">Naya Product / Other Item Add Karein</h3>
+        <input type="hidden" id="editProdId" />
+        <div class="row">
+          <div><label>Product Name *</label><input type="text" id="pName" placeholder="e.g. Campus Running Shoe" /></div>
           <div>
-            <span class="text-[10px] font-bold uppercase text-fkBlue">${p.barcode} • ${p.category}</span>
-            <h4 class="font-extrabold text-slate-900">${p.name}</h4>
-            <p class="text-xs font-bold text-emerald-700">Sell: ${formatINR(p.sellingPrice)} | MRP: ${formatINR(p.mrp)}</p>
-          </div>
-        </div>
-        <p class="text-xs font-bold text-slate-500 mb-2">Tap any available size for Quick Sale (Bikri):</p>
-        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-          ${Object.entries(p.sizes || {}).map(([sz, info]) => `
-            <button ${info.qty <= 0 ? 'disabled' : `onclick="openAddSaleModal('${p.id}', '${sz}')"`} class="p-2 rounded-xl border text-center ${info.qty <= 0 ? 'bg-slate-100 text-slate-400 cursor-not-allowed' : 'bg-emerald-50 border-emerald-200 hover:bg-emerald-100 text-emerald-900'}">
-              <div class="font-extrabold text-sm">${sz}</div>
-              <div class="text-[10px] font-semibold">Qty: ${info.qty}</div>
-            </button>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    /*************************************************************************
-     * 9. STOCK & PRODUCTS (Features 9, 10, 17, 22, 23, 25)
-     *************************************************************************/
-    function renderStock(el) {
-      el.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 class="text-xl font-extrabold text-slate-900">Stock &amp; Products</h2>
-          <button onclick="openProductForm()" class="bg-fkBlue hover:bg-fkDarkBlue text-white text-xs font-bold px-4 py-2 rounded-xl shadow"><i class="fa-solid fa-plus mr-1"></i> Add Product / Stock</button>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          ${state.products.map(p => {
-            const totalQty = Object.values(p.sizes || {}).reduce((a, b) => a + Number(b.qty || 0), 0);
-            const img = (p.media && p.media[0]) ? p.media[0].url : 'https://placehold.co/150x150?text=No+Img';
-            return `
-              <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100 flex gap-3">
-                <div class="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 shrink-0 relative border">
-                  <img src="${img}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/150x150?text=Img'" />
-                </div>
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-start justify-between gap-2">
-                    <div>
-                      <span class="text-[10px] font-bold uppercase text-fkBlue">${p.barcode} • ${p.category} ${p.subCategory}</span>
-                      <h3 class="font-bold text-sm text-slate-900 truncate">${p.name}</h3>
-                    </div>
-                    <div class="flex gap-1 shrink-0">
-                      <button onclick="openProductForm('${p.id}')" class="p-1.5 rounded bg-blue-50 text-fkBlue hover:bg-blue-100 text-xs" title="Edit"><i class="fa-solid fa-pen"></i></button>
-                      <button onclick="deleteProduct('${p.id}')" class="p-1.5 rounded bg-red-50 text-red-600 hover:bg-red-100 text-xs" title="Delete"><i class="fa-solid fa-trash"></i></button>
-                    </div>
-                  </div>
-                  <p class="text-[11px] text-slate-600 mt-1">Kharid: <b>${formatINR(p.purchasePrice)}</b> • MRP: ${formatINR(p.mrp)} • Sell: <b class="text-emerald-700">${formatINR(p.sellingPrice)}</b></p>
-                  <p class="text-[11px] text-slate-500 mt-0.5">Total Pairs: <b>${totalQty}</b> • Sizes: ${Object.entries(p.sizes || {}).map(([k, v]) => `${k}(${v.qty})`).join(', ')}</p>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-
-    function openProductForm(id = null) {
-      editingProductId = id;
-      const p = id ? state.products.find(x => x.id === id) : null;
-      tempProductMedia = p ? structuredClone(p.media || []) : [];
-      tempProductSizes = p ? structuredClone(p.sizes || {}) : {};
-      const cat = p ? p.category : 'Mens';
-      if (!p) initDefaultSizesForCat(cat);
-
-      openAdminModal(p ? 'Edit Product & Stock' : 'Add New Product / Stock', `
-        <form onsubmit="saveProductForm(event)" class="space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Product Name</label>
-              <input id="pf-name" type="text" value="${p ? p.name : ''}" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Barcode</label>
-              <input id="pf-barcode" type="text" value="${p ? p.barcode : 'DNF' + Math.floor(100 + Math.random() * 899)}" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Category</label>
-              <select id="pf-cat" onchange="onPfCatChange()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-                ${['Mens', 'Ladies', 'Kids', 'Other'].map(c => `<option value="${c}" ${cat === c ? 'selected' : ''}>${c}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Sub-Category</label>
-              <input id="pf-subcat" type="text" value="${p ? p.subCategory : 'Shoes'}" placeholder="Shoes / Chappal / Sandal" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">Purchase Rate (Kharid ₹)</label>
-              <input id="pf-buy" type="number" value="${p ? p.purchasePrice : 500}" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-            </div>
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">MRP (₹)</label>
-                <input id="pf-mrp" type="number" value="${p ? p.mrp : 999}" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm" />
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Bikri Rate (₹)</label>
-                <input id="pf-sell" type="number" value="${p ? p.sellingPrice : 799}" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-emerald-700" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Media Upload & Reorder -->
-          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50">
-            <label class="block text-xs font-bold text-slate-700 mb-2">Photos / Videos (Reorder with arrows)</label>
-            <div class="flex flex-wrap gap-2 mb-2">
-              <input id="pf-media-url" type="text" placeholder="Paste Image or Video URL" class="flex-1 min-w-[180px] border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs bg-white" />
-              <select id="pf-media-type" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs bg-white">
-                <option value="image">Image</option>
-                <option value="video">Video</option>
-              </select>
-              <button type="button" onclick="addPfMediaUrl()" class="bg-slate-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg">Add URL</button>
-            </div>
-            <div id="pf-media-list" class="flex flex-wrap gap-2"></div>
-          </div>
-
-          <!-- Size-wise Stock & Rate -->
-          <div class="border border-slate-200 rounded-xl p-3">
-            <div class="flex items-center justify-between mb-2">
-              <label class="text-xs font-bold text-slate-700">Size-wise Stock &amp; Price</label>
-              <button type="button" onclick="addCustomSizeRow()" class="text-xs font-bold text-fkBlue hover:underline">+ Add Size</button>
-            </div>
-            <div id="pf-sizes-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
-          </div>
-
-          <div class="flex justify-end gap-2">
-            <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-sm">Cancel</button>
-            <button type="submit" class="px-5 py-2 rounded-xl bg-fkBlue text-white text-sm font-bold shadow">Save Product</button>
-          </div>
-        </form>
-      `);
-      renderPfMediaList();
-      renderPfSizesList();
-    }
-
-    function initDefaultSizesForCat(cat) {
-      tempProductSizes = {};
-      const arr = cat === 'Mens' ? MENS_SIZES : cat === 'Ladies' ? LADIES_SIZES : cat === 'Kids' ? KIDS_SIZE_GROUPS : ['Free'];
-      arr.forEach(s => { tempProductSizes[s] = { qty: 0, price: 799, mrp: 999 }; });
-    }
-    function onPfCatChange() {
-      if (!editingProductId) {
-        initDefaultSizesForCat(document.getElementById('pf-cat').value);
-        renderPfSizesList();
-      }
-    }
-    function addPfMediaUrl() {
-      const url = document.getElementById('pf-media-url').value.trim();
-      const type = document.getElementById('pf-media-type').value;
-      if (!url) return;
-      tempProductMedia.push({ type, url });
-      document.getElementById('pf-media-url').value = '';
-      renderPfMediaList();
-    }
-    function movePfMedia(idx, dir) {
-      const n = idx + dir;
-      if (n < 0 || n >= tempProductMedia.length) return;
-      [tempProductMedia[idx], tempProductMedia[n]] = [tempProductMedia[n], tempProductMedia[idx]];
-      renderPfMediaList();
-    }
-    function renderPfMediaList() {
-      document.getElementById('pf-media-list').innerHTML = tempProductMedia.map((m, i) => `
-        <div class="relative w-20 bg-white border rounded-lg p-1 text-center">
-          ${m.type === 'video' ? `<div class="h-14 bg-slate-800 text-white rounded flex items-center justify-center text-xs"><i class="fa-solid fa-play"></i></div>` : `<img src="${m.url}" class="h-14 w-full object-cover rounded" />`}
-          <div class="flex justify-between mt-1">
-            <button type="button" onclick="movePfMedia(${i},-1)" class="text-[10px] px-1 bg-slate-100 rounded"><i class="fa-solid fa-arrow-left"></i></button>
-            <button type="button" onclick="tempProductMedia.splice(${i},1); renderPfMediaList()" class="text-[10px] px-1 bg-red-50 text-red-600 rounded"><i class="fa-solid fa-xmark"></i></button>
-            <button type="button" onclick="movePfMedia(${i},1)" class="text-[10px] px-1 bg-slate-100 rounded"><i class="fa-solid fa-arrow-right"></i></button>
-          </div>
-        </div>
-      `).join('');
-    }
-    function renderPfSizesList() {
-      const defSell = Number(document.getElementById('pf-sell')?.value || 799);
-      document.getElementById('pf-sizes-list').innerHTML = Object.entries(tempProductSizes).map(([sz, info]) => `
-        <div class="flex items-center gap-1.5 bg-slate-50 border rounded-lg p-2">
-          <span class="w-12 text-xs font-extrabold text-slate-800">${sz}</span>
-          <input type="number" min="0" value="${info.qty}" onchange="tempProductSizes['${sz}'].qty=Number(this.value)" placeholder="Qty" class="w-16 border rounded px-1.5 py-1 text-xs bg-white" />
-          <input type="number" min="0" value="${info.price || defSell}" onchange="tempProductSizes['${sz}'].price=Number(this.value)" placeholder="₹" class="w-20 border rounded px-1.5 py-1 text-xs bg-white" />
-          <button type="button" onclick="delete tempProductSizes['${sz}']; renderPfSizesList()" class="ml-auto text-red-500 text-xs px-1.5"><i class="fa-solid fa-trash"></i></button>
-        </div>
-      `).join('');
-    }
-    function addCustomSizeRow() {
-      const sz = 'S' + (Object.keys(tempProductSizes).length + 1);
-      tempProductSizes[sz] = { qty: 1, price: Number(document.getElementById('pf-sell').value) || 0, mrp: Number(document.getElementById('pf-mrp').value) || 0 };
-      renderPfSizesList();
-    }
-    function saveProductForm(e) {
-      e.preventDefault();
-      const sell = Number(document.getElementById('pf-sell').value) || 0;
-      const mrp = Number(document.getElementById('pf-mrp').value) || sell;
-      Object.keys(tempProductSizes).forEach(k => {
-        if (!tempProductSizes[k].price) tempProductSizes[k].price = sell;
-        tempProductSizes[k].mrp = mrp;
-      });
-      const obj = {
-        id: editingProductId || uid('p'),
-        barcode: document.getElementById('pf-barcode').value.trim().toUpperCase(),
-        name: document.getElementById('pf-name').value.trim(),
-        category: document.getElementById('pf-cat').value,
-        subCategory: document.getElementById('pf-subcat').value.trim() || 'Other',
-        purchasePrice: Number(document.getElementById('pf-buy').value) || 0,
-        mrp, sellingPrice: sell,
-        media: tempProductMedia,
-        sizes: tempProductSizes
-      };
-      if (editingProductId) {
-        const idx = state.products.findIndex(x => x.id === editingProductId);
-        if (idx > -1) state.products[idx] = obj;
-      } else {
-        state.products.unshift(obj);
-      }
-      saveState(); closeAdminModal(); showToast('Product saved!'); renderStock(document.getElementById('admin-main'));
-    }
-    function deleteProduct(id) {
-      askConfirm('Delete Product?', 'Remove this product permanently from stock and storefront?', () => {
-        state.products = state.products.filter(x => x.id !== id);
-        saveState(); showToast('Product deleted.'); renderStock(document.getElementById('admin-main'));
-      });
-    }
-
-    /*************************************************************************
-     * 10. BARCODE GENERATOR WITH ROW LAYOUT (Features 19, 21)
-     *************************************************************************/
-    function renderBarcodeGen(el) {
-      const opts = state.products.map(p => `<option value="${p.id}">${p.name} (${p.barcode})</option>`).join('');
-      el.innerHTML = `
-        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Barcode Sticker Generator</h2>
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 max-w-xl space-y-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Select Product</label>
-            <select id="bc-prod" onchange="renderBcSizeInputs()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">${opts}</select>
-          </div>
-          <div id="bc-sizes-box" class="space-y-2"></div>
-          <button onclick="printBarcodeStickers()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-sm"><i class="fa-solid fa-print mr-1.5"></i> Print A4 Barcode Sheet</button>
-        </div>
-      `;
-      renderBcSizeInputs();
-    }
-    function renderBcSizeInputs() {
-      const pid = document.getElementById('bc-prod')?.value;
-      const p = state.products.find(x => x.id === pid);
-      if (!p) return;
-      document.getElementById('bc-sizes-box').innerHTML = Object.keys(p.sizes || {}).map(sz => `
-        <div class="flex items-center justify-between bg-slate-50 border rounded-lg px-3 py-2 text-xs">
-          <span class="font-bold">Size ${sz} (₹${p.sizes[sz].price || p.sellingPrice})</span>
-          <label class="flex items-center gap-2">Stickers: <input type="number" min="0" value="2" data-bc-size="${sz}" class="w-16 border rounded px-2 py-1 bg-white font-bold" /></label>
-        </div>
-      `).join('');
-    }
-    function printBarcodeStickers() {
-      const pid = document.getElementById('bc-prod').value;
-      const p = state.products.find(x => x.id === pid);
-      if (!p) return;
-      const inputs = document.querySelectorAll('[data-bc-size]');
-      let stickers = [];
-      inputs.forEach(inp => {
-        const count = Number(inp.value) || 0;
-        const sz = inp.getAttribute('data-bc-size');
-        for (let i = 0; i < count; i++) stickers.push({ sz, price: p.sizes[sz]?.price || p.sellingPrice });
-      });
-      const area = document.getElementById('print-area');
-      area.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;">
-          ${stickers.map((st, idx) => `
-            <div style="border:1px solid #000;padding:6px;text-align:center;font-family:sans-serif;">
-              <div style="font-size:10px;font-weight:bold;">DN FOOTWEAR</div>
-              <div style="font-size:10px;">${p.name.slice(0, 18)}</div>
-              <svg id="bc_svg_${idx}" style="max-width:100%;height:38px;"></svg>
-              <div style="font-size:11px;font-weight:bold;">Size: ${st.sz} | ₹${st.price}</div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-      area.classList.remove('hidden');
-      stickers.forEach((_, idx) => {
-        try { JsBarcode(`#bc_svg_${idx}`, p.barcode, { format: 'CODE128', displayValue: true, fontSize: 10, height: 28, margin: 0 }); } catch (e) {}
-      });
-      setTimeout(() => { window.print(); area.classList.add('hidden'); }, 250);
-    }
-
-    /*************************************************************************
-     * 11. UDHAR, RETURNS, SUPPLIERS, EXPENSES, BANNERS & SETTINGS
-     *************************************************************************/
-    function renderUdhar(el) {
-      el.innerHTML = `
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-xl font-extrabold text-slate-900">Udhar Khata</h2>
-          <button onclick="openUdharModal()" class="bg-fkBlue text-white text-xs font-bold px-4 py-2 rounded-xl shadow">+ Add Udhar</button>
-        </div>
-        <div class="space-y-2.5">
-          ${state.udhar.map(u => {
-            const bal = Number(u.total) - Number(u.paid);
-            return `
-              <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h4 class="font-bold text-slate-900 text-sm">${u.name} <span class="text-xs font-normal text-slate-400">(${u.phone || 'No phone'})</span></h4>
-                  <p class="text-xs text-slate-500">${u.item} • ${u.date}</p>
-                  <p class="text-xs mt-1">Total: <b>${formatINR(u.total)}</b> • Jama: <b class="text-emerald-600">${formatINR(u.paid)}</b> • Baki: <b class="text-red-600">${formatINR(bal)}</b></p>
-                </div>
-                <div class="flex gap-1.5">
-                  ${u.phone ? `<a href="https://wa.me/91${u.phone}?text=${encodeURIComponent('Namaste ' + u.name + ', DN Footwear & Sports me aapka ' + formatINR(bal) + ' udhar baki hai.')}" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold"><i class="fa-brands fa-whatsapp"></i></a>` : ''}
-                  <button onclick="jamaUdhar('${u.id}')" class="px-2.5 py-1.5 rounded-lg bg-blue-50 text-fkBlue text-xs font-bold">+ Jama</button>
-                  <button onclick="state.udhar=state.udhar.filter(x=>x.id!=='${u.id}'); saveState(); renderUdhar(document.getElementById('admin-main'))" class="px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-    function openUdharModal() {
-      openAdminModal('Add Udhar Entry', `
-        <form onsubmit="e=event; e.preventDefault(); state.udhar.unshift({id:uid('u'),date:todayStr(),name:document.getElementById('u-n').value,phone:document.getElementById('u-p').value,item:document.getElementById('u-i').value,total:Number(document.getElementById('u-t').value),paid:Number(document.getElementById('u-pd').value)}); saveState(); closeAdminModal(); renderUdhar(document.getElementById('admin-main'))" class="space-y-3">
-          <input id="u-n" required placeholder="Customer Name" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <input id="u-p" placeholder="Mobile Number" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <input id="u-i" required placeholder="Item Details" class="w-full border rounded-xl px-3 py-2 text-sm" />
-          <div class="grid grid-cols-2 gap-2">
-            <input id="u-t" type="number" required placeholder="Total ₹" class="border rounded-xl px-3 py-2 text-sm" />
-            <input id="u-pd" type="number" value="0" placeholder="Jama ₹" class="border rounded-xl px-3 py-2 text-sm" />
-          </div>
-          <button type="submit" class="w-full bg-fkBlue text-white font-bold py-2.5 rounded-xl text-sm">Save Udhar</button>
-        </form>
-      `);
-    }
-    function jamaUdhar(id) {
-      const u = state.udhar.find(x => x.id === id);
-      if (!u) return;
-      openAdminModal('Record Jama (Payment)', `
-        <form onsubmit="e=event; e.preventDefault(); const amt=Number(document.getElementById('jama-amt').value)||0; const x=state.udhar.find(k=>k.id==='${id}'); x.paid+=amt; saveState(); closeAdminModal(); renderUdhar(document.getElementById('admin-main')); showToast('Jama recorded!')" class="space-y-3">
-          <p class="text-sm font-bold">${u.name} — Baki: ${formatINR(u.total - u.paid)}</p>
-          <input id="jama-amt" type="number" required value="${u.total - u.paid}" class="w-full border rounded-xl px-3 py-2 text-sm font-bold" />
-          <button type="submit" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">Save Jama</button>
-        </form>
-      `);
-    }
-
-    function renderReturns(el) {
-      const opts = state.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-      el.innerHTML = `
-        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Return &amp; Exchange</h2>
-        <form onsubmit="processReturn(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 max-w-xl space-y-3 mb-5">
-          <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">Product</label>
-            <select id="ret-prod" class="w-full border rounded-xl px-3 py-2 text-sm">${opts}</select>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div><label class="block text-xs font-bold text-slate-600 mb-1">Returned Size (+Stock)</label><input id="ret-in-sz" required placeholder="e.g. 7" class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-bold text-slate-600 mb-1">Exchange Size (-Stock, optional)</label><input id="ret-out-sz" placeholder="e.g. 8" class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-          </div>
-          <button type="submit" class="w-full bg-fkOrange text-white font-bold py-2.5 rounded-xl text-sm">Process Return / Exchange</button>
-        </form>
-        <div class="space-y-2">
-          ${state.returns.map(r => `<div class="bg-white rounded-xl p-3 border text-xs flex justify-between"><span><b>${r.productName}</b> — Returned: ${r.inSize} ${r.outSize ? '→ Exchanged: ' + r.outSize : ''}</span><span class="text-slate-400">${r.date}</span></div>`).join('')}
-        </div>
-      `;
-    }
-    function processReturn(e) {
-      e.preventDefault();
-      const pid = document.getElementById('ret-prod').value;
-      const inSz = document.getElementById('ret-in-sz').value.trim();
-      const outSz = document.getElementById('ret-out-sz').value.trim();
-      const p = state.products.find(x => x.id === pid);
-      if (!p) return;
-      if (!p.sizes[inSz]) p.sizes[inSz] = { qty: 0, price: p.sellingPrice, mrp: p.mrp };
-      p.sizes[inSz].qty += 1;
-      if (outSz && p.sizes[outSz]) p.sizes[outSz].qty = Math.max(0, p.sizes[outSz].qty - 1);
-      state.returns.unshift({ id: uid('r'), date: todayStr(), productName: p.name, inSize: inSz, outSize: outSz });
-      saveState(); showToast('Return/Exchange stock updated!'); renderReturns(document.getElementById('admin-main'));
-    }
-
-    function renderSuppliers(el) {
-      el.innerHTML = `
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-xl font-extrabold text-slate-900">Supplier Khata</h2>
-          <button onclick="openAdminModal('Add Supplier Entry', \`<form onsubmit='e=event; e.preventDefault(); state.suppliers.unshift({id:uid(\"sup\"),date:todayStr(),name:document.getElementById(\"sp-n\").value,phone:document.getElementById(\"sp-p\").value,item:document.getElementById(\"sp-i\").value,total:Number(document.getElementById(\"sp-t\").value),paid:Number(document.getElementById(\"sp-pd\").value)}); saveState(); closeAdminModal(); renderSuppliers(document.getElementById(\"admin-main\"))' class='space-y-3'><input id='sp-n' required placeholder='Supplier Name' class='w-full border rounded-xl px-3 py-2 text-sm'/><input id='sp-p' placeholder='Phone' class='w-full border rounded-xl px-3 py-2 text-sm'/><input id='sp-i' required placeholder='Stock/Item Details' class='w-full border rounded-xl px-3 py-2 text-sm'/><div class='grid grid-cols-2 gap-2'><input id='sp-t' type='number' required placeholder='Total ₹' class='border rounded-xl px-3 py-2 text-sm'/><input id='sp-pd' type='number' value='0' placeholder='Paid ₹' class='border rounded-xl px-3 py-2 text-sm'/></div><button class='w-full bg-fkBlue text-white font-bold py-2.5 rounded-xl text-sm'>Save</button></form>\`)" class="bg-fkBlue text-white text-xs font-bold px-4 py-2 rounded-xl shadow">+ Add Entry</button>
-        </div>
-        <div class="space-y-2.5">
-          ${state.suppliers.map(s => `
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex justify-between items-center">
-              <div>
-                <h4 class="font-bold text-sm">${s.name}</h4>
-                <p class="text-xs text-slate-500">${s.item} • ${s.date}</p>
-                <p class="text-xs mt-1">Total: <b>${formatINR(s.total)}</b> • Paid: <b class="text-emerald-600">${formatINR(s.paid)}</b> • Due: <b class="text-red-600">${formatINR(s.total - s.paid)}</b></p>
-              </div>
-              <button onclick="state.suppliers=state.suppliers.filter(x=>x.id!=='${s.id}'); saveState(); renderSuppliers(document.getElementById('admin-main'))" class="p-2 rounded-lg bg-red-50 text-red-600 text-xs"><i class="fa-solid fa-trash"></i></button>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    function renderExpenses(el) {
-      const total = state.expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
-      el.innerHTML = `
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-xl font-extrabold text-slate-900">Daily Kharcha <span class="text-sm font-bold text-red-600">(${formatINR(total)})</span></h2>
-          <button onclick="openAdminModal('Add Kharcha', \`<form onsubmit='e=event; e.preventDefault(); state.expenses.unshift({id:uid(\"exp\"),date:todayStr(),title:document.getElementById(\"ex-t\").value,amount:Number(document.getElementById(\"ex-a\").value),note:document.getElementById(\"ex-n\").value}); saveState(); closeAdminModal(); renderExpenses(document.getElementById(\"admin-main\"))' class='space-y-3'><input id='ex-t' required placeholder='Expense Title' class='w-full border rounded-xl px-3 py-2 text-sm'/><input id='ex-a' type='number' required placeholder='Amount ₹' class='w-full border rounded-xl px-3 py-2 text-sm'/><input id='ex-n' placeholder='Note' class='w-full border rounded-xl px-3 py-2 text-sm'/><button class='w-full bg-fkOrange text-white font-bold py-2.5 rounded-xl text-sm'>Save Kharcha</button></form>\`)" class="bg-fkOrange text-white text-xs font-bold px-4 py-2 rounded-xl shadow">+ Add Kharcha</button>
-        </div>
-        <div class="space-y-2">
-          ${state.expenses.map(ex => `
-            <div class="bg-white rounded-xl p-3 border flex justify-between items-center text-xs">
-              <div><b class="text-slate-900">${ex.title}</b> <span class="text-slate-400">(${ex.date})</span><div class="text-slate-500">${ex.note || ''}</div></div>
-              <div class="flex items-center gap-3">
-                <b class="text-red-600 text-sm">${formatINR(ex.amount)}</b>
-                <button onclick="state.expenses=state.expenses.filter(x=>x.id!=='${ex.id}'); saveState(); renderExpenses(document.getElementById('admin-main'))" class="text-red-500"><i class="fa-solid fa-trash"></i></button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    function renderBannersAdmin(el) {
-      el.innerHTML = `
-        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Banner Slider Management</h2>
-        <div class="bg-white rounded-2xl p-4 shadow-sm border mb-4 space-y-3">
-          <div class="flex flex-wrap gap-3 items-center">
-            <label class="text-xs font-bold">Banner Aspect Ratio:</label>
-            <select onchange="state.settings.slideRatio=this.value; saveState(); showToast('Banner ratio updated!')" class="border rounded-lg px-3 py-1.5 text-xs font-bold">
-              ${['16:9', '4:3', '1:1', '9:16', 'auto'].map(r => `<option value="${r}" ${state.settings.slideRatio === r ? 'selected' : ''}>${r}</option>`).join('')}
+            <label>Category</label>
+            <select id="pCat" onchange="loadPresetSizes()">
+              <option>Mens Shoes</option><option>Mens Chappal</option><option>Mens Sandal</option>
+              <option>Ladies Shoes</option><option>Ladies Chappal</option><option>Ladies Sandal</option>
+              <option>Kids Shoes</option><option>Kids Chappal</option><option>Kids Sandal</option>
+              <option>Other Items</option>
             </select>
           </div>
-          <form onsubmit="e=event; e.preventDefault(); state.banners.push({id:uid('bn'),type:document.getElementById('bn-type').value,url:document.getElementById('bn-url').value,title:document.getElementById('bn-title').value,subtitle:document.getElementById('bn-sub').value}); saveState(); renderBannersAdmin(document.getElementById('admin-main')); showToast('Banner added!')" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="bn-url" required placeholder="Image or Video URL" class="border rounded-xl px-3 py-2 text-xs" />
-            <select id="bn-type" class="border rounded-xl px-3 py-2 text-xs"><option value="image">Image</option><option value="video">Video</option></select>
-            <input id="bn-title" placeholder="Title (Optional)" class="border rounded-xl px-3 py-2 text-xs" />
-            <input id="bn-sub" placeholder="Subtitle (Optional)" class="border rounded-xl px-3 py-2 text-xs" />
-            <button class="sm:col-span-2 bg-fkBlue text-white font-bold py-2 rounded-xl text-xs">+ Add Banner Slide</button>
-          </form>
+          <div><label>Default Kharid Rate (₹)</label><input type="number" id="pCost" placeholder="350" /></div>
+          <div><label>Default MRP (₹)</label><input type="number" id="pMrp" placeholder="999" /></div>
+          <div><label>Default Bikri Rate (₹)</label><input type="number" id="pSale" placeholder="599" /></div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${state.banners.map(b => `
-            <div class="bg-white rounded-xl overflow-hidden border shadow-sm">
-              <div class="h-32 bg-slate-900 relative">
-                ${b.type === 'video' ? `<video src="${b.url}" class="w-full h-full object-cover" muted></video>` : `<img src="${b.url}" class="w-full h-full object-cover" />`}
-                <button onclick="state.banners=state.banners.filter(x=>x.id!=='${b.id}'); saveState(); renderBannersAdmin(document.getElementById('admin-main'))" class="absolute top-2 right-2 bg-red-600 text-white w-7 h-7 rounded-full text-xs"><i class="fa-solid fa-trash"></i></button>
-              </div>
-              <div class="p-2.5 text-xs"><b class="block">${b.title || 'Untitled Banner'}</b><span class="text-slate-400">${b.type.toUpperCase()}</span></div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
 
-    function renderSettings(el) {
-      el.innerHTML = `
-        <h2 class="text-xl font-extrabold text-slate-900 mb-4">Settings, Backup &amp; Sync</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="bg-white rounded-2xl p-4 shadow-sm border space-y-3">
-            <h3 class="font-bold text-sm">Store &amp; Admin Security</h3>
-            <div><label class="block text-xs font-bold text-slate-500 mb-1">Admin PIN</label><input id="set-pin" value="${state.settings.adminPin}" class="w-full border rounded-xl px-3 py-2 text-sm font-bold" /></div>
-            <div><label class="block text-xs font-bold text-slate-500 mb-1">Calling Phone</label><input id="set-phone" value="${state.settings.phone}" class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-            <div><label class="block text-xs font-bold text-slate-500 mb-1">WhatsApp Order Number</label><input id="set-wa" value="${state.settings.whatsapp}" class="w-full border rounded-xl px-3 py-2 text-sm" /></div>
-            <button onclick="state.settings.adminPin=document.getElementById('set-pin').value; state.settings.phone=document.getElementById('set-phone').value; state.settings.whatsapp=document.getElementById('set-wa').value; saveState(); showToast('Settings saved!')" class="w-full bg-fkBlue text-white font-bold py-2.5 rounded-xl text-sm">Save Settings</button>
+        <div class="row">
+          <div>
+            <label>Product Photos / Videos Direct Upload</label>
+            <input type="file" id="pMediaInput" accept="image/*,video/*" multiple onchange="handleProductMedia(event)" />
           </div>
-          <div class="bg-white rounded-2xl p-4 shadow-sm border space-y-3">
-            <h3 class="font-bold text-sm">Backup &amp; Restore (JSON)</h3>
-            <p class="text-xs text-slate-500">Export your entire store data to keep a backup or move between devices.</p>
-            <button onclick="exportBackup()" class="w-full bg-slate-900 text-white font-bold py-2.5 rounded-xl text-sm"><i class="fa-solid fa-download mr-1.5"></i> Export JSON Backup</button>
-            <label class="block w-full text-center bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-sm cursor-pointer">
-              <i class="fa-solid fa-upload mr-1.5"></i> Import JSON Backup
-              <input type="file" accept="application/json" onchange="importBackup(event)" class="hidden" />
-            </label>
+          <div style="display:flex; align-items:flex-end; gap:6px;">
+            <input type="text" id="manualSizeInput" placeholder="Manual Size (e.g. Free / XL / 10)" />
+            <button class="btn btn-outline" type="button" onclick="addManualSizeBox()">+ Add Size</button>
           </div>
         </div>
-      `;
-    }
+        <div class="media-thumbs" id="pMediaPreview"></div>
 
-    function exportBackup() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `dn-footwear-backup-${todayStr()}.json`;
-      a.click();
+        <label style="margin-top:10px;">Size-Wise Stock, Rate & Barcode (Alag-alag box)</label>
+        <div class="size-grid" id="sizeBoxes"></div>
+
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button class="btn btn-primary" onclick="saveProduct()">Save Product</button>
+          <button class="btn btn-outline" onclick="resetProductForm()">Clear</button>
+        </div>
+      </div>
+
+      <div class="box">
+        <h3>Stock List (Admin View)</h3>
+        <input type="text" id="adminStockSearch" placeholder="Product search..." oninput="renderAdminStock()" style="margin-bottom:8px;" />
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Photo</th><th>Product</th><th>Category</th><th>Sizes (Qty / Rate)</th><th>Action</th></tr></thead>
+            <tbody id="adminStockBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. SALES, SCAN & REPORT -->
+    <div id="tab-sales" class="panel">
+      <div class="box">
+        <h3>Barcode Scan se Bikri / Stock Check</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <select id="scanMode" style="max-width:190px;">
+            <option value="check">Barcode Check (Details)</option>
+            <option value="sell">Bikri Scan (Sell)</option>
+          </select>
+          <select id="scanPayMode" style="max-width:150px;">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Udhar">Udhar</option>
+          </select>
+          <button class="btn btn-primary" onclick="startScanner()">📷 Camera Scan Start</button>
+          <button class="btn btn-danger" onclick="stopScanner()">Stop</button>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <input type="text" id="manualBarcodeInput" placeholder="Barcode type karein..." />
+          <button class="btn btn-success" onclick="handleBarcodeFound(document.getElementById('manualBarcodeInput').value.trim())">Go</button>
+        </div>
+        <div id="reader"></div>
+        <div id="scanResult" style="margin-top:8px; font-weight:600; color:var(--primary);"></div>
+      </div>
+
+      <div class="box">
+        <h3>Manual / Quick Bikri Add</h3>
+        <div class="row">
+          <div><label>Product</label><select id="sProdSelect" onchange="fillSaleSizes()"></select></div>
+          <div><label>Size</label><select id="sSizeSelect"></select></div>
+          <div><label>Manual Name (agar list me nahi)</label><input type="text" id="sManualName" placeholder="Optional" /></div>
+          <div><label>Qty</label><input type="number" id="sQty" value="1" min="1" /></div>
+          <div><label>Final Rate (Bargaining ₹)</label><input type="number" id="sRate" placeholder="₹" /></div>
+          <div>
+            <label>Payment Mode</label>
+            <select id="sPayMode"><option>Cash</option><option>UPI</option><option>Udhar</option></select>
+          </div>
+          <div><label>Customer Name (Bill ke liye)</label><input type="text" id="sCustName" placeholder="Walk-in" /></div>
+        </div>
+        <button class="btn btn-success" onclick="addSale()">+ Bikri Add Karein</button>
+      </div>
+
+      <div class="box">
+        <h3>Bikri Report (Custom Date Filter & Print)</h3>
+        <div class="row">
+          <div><label>From Date</label><input type="date" id="repFrom" onchange="renderSalesReport()" /></div>
+          <div><label>To Date</label><input type="date" id="repTo" onchange="renderSalesReport()" /></div>
+          <div style="display:flex; align-items:flex-end; gap:6px;">
+            <button class="btn btn-primary" onclick="printSalesReport()">🖨 Print Report</button>
+          </div>
+        </div>
+        <div id="reportSummary" style="margin:8px 0; font-weight:700; font-size:0.95rem;"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Item</th><th>Size</th><th>Qty</th><th>Rate</th><th>Mode</th><th>Munafa</th><th>Action</th></tr></thead>
+            <tbody id="salesBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. BARCODE GENERATOR & A4 56-LABEL SHEET -->
+    <div id="tab-barcode" class="panel">
+      <div class="box">
+        <h3>A4 Barcode Sticker Sheet (4x14 = 56 Labels)</h3>
+        <p style="font-size:0.82rem; color:var(--muted); margin-top:0;">Har size ka alag barcode aur kitne sticker print karne hain wo manual select karein.</p>
+        <div class="row">
+          <div><label>Product</label><select id="bcProd" onchange="loadBcSizes()"></select></div>
+          <div><label>Size</label><select id="bcSize"></select></div>
+          <div><label>Sticker Count</label><input type="number" id="bcCount" value="14" min="1" max="56" /></div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn btn-primary" onclick="addToBcQueue()">+ Queue me Dalein</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top:8px;">
+          <table>
+            <thead><tr><th>Product</th><th>Size</th><th>Barcode</th><th>Qty</th><th>Action</th></tr></thead>
+            <tbody id="bcQueueBody"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:8px;">
+          <button class="btn btn-success" onclick="printBarcodeSheet()">🖨 Print A4 Sheet (56 Grid)</button>
+          <button class="btn btn-outline" onclick="bcQueue=[]; renderBcQueue();">Clear Queue</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. RETURN / EXCHANGE -->
+    <div id="tab-return" class="panel">
+      <div class="box">
+        <h3>Return & Exchange</h3>
+        <div class="row">
+          <div><label>Return Product</label><select id="retProd" onchange="fillRetSizes('retProd','retSize')"></select></div>
+          <div><label>Return Size (Stock +)</label><select id="retSize"></select></div>
+          <div><label>Exchange Product (Optional)</label><select id="exProd" onchange="fillRetSizes('exProd','exSize')"></select></div>
+          <div><label>Exchange Size (Stock -)</label><select id="exSize"></select></div>
+          <div><label>Price Diff (₹)</label><input type="number" id="retDiff" value="0" /></div>
+        </div>
+        <button class="btn btn-accent" onclick="processReturnExchange()">Save Return / Exchange</button>
+      </div>
+      <div class="box">
+        <h3>Return / Exchange History</h3>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Return</th><th>Exchange</th><th>Diff</th><th>Action</th></tr></thead><tbody id="retBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 6. UDHAR KHATA -->
+    <div id="tab-udhar" class="panel">
+      <div class="box">
+        <h3>Udhar Khata</h3>
+        <div class="row">
+          <div><label>Customer Name</label><input id="uName" /></div>
+          <div><label>Mobile</label><input id="uPhone" /></div>
+          <div><label>Amount (₹)</label><input type="number" id="uAmt" /></div>
+          <div><label>Type</label><select id="uType"><option value="Udhar">Udhar Diya (+)</option><option value="Jama">Jama Hua (-)</option></select></div>
+          <div><label>Note</label><input id="uNote" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="addUdhar()">Save Entry</button>
+      </div>
+      <div class="box">
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Name</th><th>Phone</th><th>Type</th><th>Amount</th><th>Note</th><th>Action</th></tr></thead><tbody id="udharBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 7. SUPPLIER KHATA -->
+    <div id="tab-supplier" class="panel">
+      <div class="box">
+        <h3>Supplier Khata</h3>
+        <div class="row">
+          <div><label>Supplier Name</label><input id="supName" /></div>
+          <div><label>Items Detail</label><input id="supItem" /></div>
+          <div><label>Amount (₹)</label><input type="number" id="supAmt" /></div>
+          <div><label>Type</label><select id="supType"><option value="Purchase">Maal Aaya (+)</option><option value="Paid">Payment Diya (-)</option></select></div>
+        </div>
+        <button class="btn btn-primary" onclick="addSupplier()">Save Supplier Entry</button>
+      </div>
+      <div class="box">
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Supplier</th><th>Item</th><th>Type</th><th>Amount</th><th>Action</th></tr></thead><tbody id="supBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 8. DAILY KHARCHA -->
+    <div id="tab-expense" class="panel">
+      <div class="box">
+        <h3>Daily Kharcha</h3>
+        <div class="row">
+          <div><label>Kharcha Detail</label><input id="expNote" placeholder="Tea, Bijli, Rent..." /></div>
+          <div><label>Amount (₹)</label><input type="number" id="expAmt" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="addExpense()">+ Kharcha Add</button>
+      </div>
+      <div class="box">
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Detail</th><th>Amount</th><th>Action</th></tr></thead><tbody id="expBody"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- 9. SLIDER & SYNC -->
+    <div id="tab-slider" class="panel">
+      <div class="box">
+        <h3>Customer Slider (Unlimited Photos / Videos - Direct Upload)</h3>
+        <input type="file" accept="image/*,video/*" multiple onchange="addSliderMedia(event)" />
+        <div class="media-thumbs" id="adminSliderList"></div>
+      </div>
+      <div class="box">
+        <h3>Backup / Data Transfer (JSON)</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="exportBackup()">Download Backup</button>
+          <input type="file" accept=".json" onchange="importBackup(event)" style="max-width:240px;" />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden Print Container -->
+  <div id="printArea"></div>
+
+<script>
+  const DB_KEY = 'dn_footwear_db_v1';
+  let db = JSON.parse(localStorage.getItem(DB_KEY)) || {
+    products: [], sales: [], udhar: [], suppliers: [], expenses: [], returns: [], sliders: []
+  };
+  let isAdminUrl = new URLSearchParams(window.location.search).get('admin') === '1' || window.location.hash === '#admin';
+  let isAdminMode = isAdminUrl;
+  let tempMedia = [];
+  let tempSizes = [];
+  let bcQueue = [];
+  let currentSlide = 0;
+  let html5QrcodeScanner = null;
+
+  const PRESET_SIZES = {
+    'Mens': ['5','6','7','8','9','10','11','12'],
+    'Ladies': ['1','2','3','4','5','6','7','8','9','10'],
+    'Kids': ['11','12','13','1','2','3','4','5','6','7','8','9'],
+    'Other': ['Free']
+  };
+
+  function saveDB() {
+    try {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    } catch (e) {
+      alert('Storage full ho gaya hai! Kripya purani badi videos/photos compress karke upload karein.');
     }
-    function importBackup(e) {
-      const file = e.target.files[0];
-      if (!file) return;
+    refreshAll();
+  }
+
+  function uid() { return 'id_' + Date.now() + '_' + Math.floor(Math.random()*999); }
+  function todayStr() { return new Date().toISOString().slice(0,10); }
+
+  function toggleMode() {
+    isAdminMode = !isAdminMode;
+    document.getElementById('adminView').style.display = isAdminMode ? 'block' : 'none';
+    document.getElementById('customerView').style.display = isAdminMode ? 'none' : 'block';
+    document.getElementById('toggleViewBtn').textContent = isAdminMode ? 'Customer View' : 'Admin Panel';
+    refreshAll();
+  }
+
+  function showTab(id, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.admin-nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + id).classList.add('active');
+    if (btn) btn.classList.add('active');
+    if (id === 'sales') fillSaleDropdowns();
+    if (id === 'barcode') fillBcDropdown();
+    if (id === 'return') fillRetDropdowns();
+  }
+
+  // ===== CUSTOMER CATALOG =====
+  function renderCustomerCatalog() {
+    const q = (document.getElementById('custSearch').value || '').toLowerCase();
+    const cat = document.getElementById('custCatFilter').value;
+
+    const cats = ['All', ...new Set(db.products.map(p => p.category))];
+    document.getElementById('custCatFilter').innerHTML = cats.map(c => `<option ${c===cat?'selected':''}>${c}</option>`).join('');
+    document.getElementById('catStrip').innerHTML = cats.map(c =>
+      `<button class="cat-pill ${c===cat?'active':''}" onclick="document.getElementById('custCatFilter').value='${c}';renderCustomerCatalog();">${c}</button>`
+    ).join('');
+
+    // Slider
+    const sw = document.getElementById('custSliderWrap');
+    const sl = document.getElementById('custSlides');
+    if (db.sliders.length) {
+      sw.style.display = 'block';
+      sl.innerHTML = db.sliders.map(s => `<div class="slide-item">${
+        s.type.startsWith('video') ? `<video src="${s.src}" controls autoplay muted loop></video>` : `<img src="${s.src}" />`
+      }</div>`).join('');
+      sl.style.transform = `translateX(-${currentSlide * 100}%)`;
+    } else { sw.style.display = 'none'; }
+
+    // Products
+    const list = db.products.filter(p => (cat === 'All' || p.category === cat) && p.name.toLowerCase().includes(q));
+    document.getElementById('custGrid').innerHTML = list.map(p => {
+      const m = p.media && p.media.length ? p.media : [{type:'image', src:''}];
+      const first = m[0];
+      const off = p.mrp > p.sale ? Math.round(((p.mrp - p.sale) / p.mrp) * 100) : 0;
+      return `<div class="card">
+        <div class="media-box" data-idx="0" data-pid="${p.id}">
+          ${first.src ? (first.type.startsWith('video') ? `<video src="${first.src}" controls muted></video>` : `<img src="${first.src}" />`) : `<span style="color:#999;font-size:0.8rem;">No Photo</span>`}
+          ${m.length > 1 ? `<div class="media-nav"><button onclick="shiftCardMedia('${p.id}',-1)">‹</button><button onclick="shiftCardMedia('${p.id}',1)">›</button></div>` : ''}
+        </div>
+        <div class="card-body">
+          <div class="p-title">${p.name}</div>
+          <div class="p-cat">${p.category}</div>
+          <div class="price-row">
+            <span class="p-sale">₹${p.sale}</span>
+            ${p.mrp > p.sale ? `<span class="p-mrp">₹${p.mrp}</span><span class="p-off">${off}% off</span>` : ''}
+          </div>
+          <div class="size-chips">
+            ${(p.sizes || []).map(sz => `<span class="sz-chip ${Number(sz.qty)<=0?'oos':''}">${sz.size}</span>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    }).join('') || '<p style="padding:16px;color:#666;">Abhi koi product add nahi hai.</p>';
+  }
+
+  function shiftCardMedia(pid, dir) {
+    const p = db.products.find(x => x.id === pid);
+    if (!p || !p.media || p.media.length < 2) return;
+    const box = document.querySelector(`.media-box[data-pid="${pid}"]`);
+    let idx = (Number(box.dataset.idx) + dir + p.media.length) % p.media.length;
+    box.dataset.idx = idx;
+    const item = p.media[idx];
+    const oldEl = box.querySelector('img, video');
+    const newEl = document.createElement(item.type.startsWith('video') ? 'video' : 'img');
+    newEl.src = item.src;
+    if (item.type.startsWith('video')) { newEl.controls = true; newEl.muted = true; }
+    oldEl.replaceWith(newEl);
+  }
+
+  function moveSlide(dir) {
+    if (!db.sliders.length) return;
+    currentSlide = (currentSlide + dir + db.sliders.length) % db.sliders.length;
+    document.getElementById('custSlides').style.transform = `translateX(-${currentSlide * 100}%)`;
+  }
+
+  // ===== PRODUCT & STOCK MANAGEMENT =====
+  function loadPresetSizes(keepExisting) {
+    const cat = document.getElementById('pCat').value;
+    let group = 'Other';
+    if (cat.startsWith('Mens')) group = 'Mens';
+    else if (cat.startsWith('Ladies')) group = 'Ladies';
+    else if (cat.startsWith('Kids')) group = 'Kids';
+    if (!keepExisting) {
+      tempSizes = PRESET_SIZES[group].map(s => ({
+        size: s, qty: 0,
+        cost: document.getElementById('pCost').value || '',
+        sale: document.getElementById('pSale').value || '',
+        barcode: 'DN' + Math.floor(100000 + Math.random()*899999)
+      }));
+    }
+    renderSizeBoxes();
+  }
+
+  function addManualSizeBox() {
+    const val = document.getElementById('manualSizeInput').value.trim();
+    if (!val) return;
+    tempSizes.push({
+      size: val, qty: 0,
+      cost: document.getElementById('pCost').value || '',
+      sale: document.getElementById('pSale').value || '',
+      barcode: 'DN' + Math.floor(100000 + Math.random()*899999)
+    });
+    document.getElementById('manualSizeInput').value = '';
+    renderSizeBoxes();
+  }
+
+  function renderSizeBoxes() {
+    document.getElementById('sizeBoxes').innerHTML = tempSizes.map((s, i) => `
+      <div class="sz-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <b>Size: ${s.size}</b>
+          <button class="btn btn-danger btn-sm" type="button" onclick="tempSizes.splice(${i},1);renderSizeBoxes();">×</button>
+        </div>
+        <input type="number" placeholder="Qty" value="${s.qty}" onchange="tempSizes[${i}].qty=Number(this.value)" style="margin-bottom:4px;" />
+        <input type="number" placeholder="Rate (Optional)" value="${s.sale}" onchange="tempSizes[${i}].sale=this.value" style="margin-bottom:4px;" />
+        <input type="text" placeholder="Barcode" value="${s.barcode}" onchange="tempSizes[${i}].barcode=this.value" />
+      </div>`).join('');
+  }
+
+  function handleProductMedia(e) {
+    Array.from(e.target.files).forEach(file => {
       const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          state = JSON.parse(reader.result);
-          saveState(); showToast('Backup restored successfully!'); renderSettings(document.getElementById('admin-main'));
-        } catch (err) { showToast('Invalid JSON file.', 'error'); }
+      reader.onload = ev => {
+        tempMedia.push({ type: file.type, src: ev.target.result });
+        renderMediaPreview();
       };
-      reader.readAsText(file);
-    }
+      reader.readAsDataURL(file);
+    });
+  }
 
-    // Boot application on load
-    window.addEventListener('DOMContentLoaded', initApp);
-  </script>
+  function renderMediaPreview() {
+    document.getElementById('pMediaPreview').innerHTML = tempMedia.map((m, i) => `
+      <div class="thumb-card">
+        ${m.type.startsWith('video') ? `<video src="${m.src}"></video>` : `<img src="${m.src}" />`}
+        <div style="display:flex;justify-content:space-between;margin-top:3px;">
+          <button class="btn btn-outline btn-sm" type="button" onclick="moveMedia(${i},-1)">‹</button>
+          <button class="btn btn-danger btn-sm" type="button" onclick="tempMedia.splice(${i},1);renderMediaPreview();">×</button>
+          <button class="btn btn-outline btn-sm" type="button" onclick="moveMedia(${i},1)">›</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function moveMedia(i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= tempMedia.length) return;
+    [tempMedia[i], tempMedia[j]] = [tempMedia[j], tempMedia[i]];
+    renderMediaPreview();
+  }
+
+  function saveProduct() {
+    const name = document.getElementById('pName').value.trim();
+    if (!name) return alert('Product name likhein!');
+    const editId = document.getElementById('editProdId').value;
+    const obj = {
+      id: editId || uid(),
+      name,
+      category: document.getElementById('pCat').value,
+      cost: Number(document.getElementById('pCost').value) || 0,
+      mrp: Number(document.getElementById('pMrp').value) || 0,
+      sale: Number(document.getElementById('pSale').value) || 0,
+      media: [...tempMedia],
+      sizes: JSON.parse(JSON.stringify(tempSizes))
+    };
+    if (editId) {
+      const idx = db.products.findIndex(p => p.id === editId);
+      if (idx > -1) db.products[idx] = obj;
+    } else { db.products.unshift(obj); }
+    resetProductForm();
+    saveDB();
+  }
+
+  function editProduct(id) {
+    const p = db.products.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('editProdId').value = p.id;
+    document.getElementById('pName').value = p.name;
+    document.getElementById('pCat').value = p.category;
+    document.getElementById('pCost').value = p.cost;
+    document.getElementById('pMrp').value = p.mrp;
+    document.getElementById('pSale').value = p.sale;
+    tempMedia = [...(p.media || [])];
+    tempSizes = JSON.parse(JSON.stringify(p.sizes || []));
+    document.getElementById('prodFormTitle').textContent = 'Edit Product: ' + p.name;
+    renderMediaPreview();
+    renderSizeBoxes();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function deleteProduct(id) {
+    if (!confirm('Is product ko delete karein?')) return;
+    db.products = db.products.filter(p => p.id !== id);
+    saveDB();
+  }
+
+  function resetProductForm() {
+    document.getElementById('editProdId').value = '';
+    document.getElementById('pName').value = '';
+    document.getElementById('pCost').value = '';
+    document.getElementById('pMrp').value = '';
+    document.getElementById('pSale').value = '';
+    document.getElementById('prodFormTitle').textContent = 'Naya Product / Other Item Add Karein';
+    tempMedia = [];
+    renderMediaPreview();
+    loadPresetSizes();
+  }
+
+  function renderAdminStock() {
+    const q = (document.getElementById('adminStockSearch').value || '').toLowerCase();
+    document.getElementById('adminStockBody').innerHTML = db.products
+      .filter(p => p.name.toLowerCase().includes(q))
+      .map(p => `<tr>
+        <td>${p.media && p.media[0] ? `<img src="${p.media[0].src}" style="width:46px;height:46px;object-fit:cover;border-radius:4px;" />` : '-'}</td>
+        <td><b>${p.name}</b><br><small>Kharid: ₹${p.cost} | Bikri: ₹${p.sale}</small></td>
+        <td>${p.category}</td>
+        <td>${(p.sizes||[]).filter(s=>Number(s.qty)>0).map(s=>`${s.size}:<b>${s.qty}</b>`).join(', ') || 'Out of stock'}</td>
+        <td>
+          <button class="btn btn-primary btn-sm" onclick="editProduct('${p.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteProduct('${p.id}')">Del</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  // ===== SALES, SCAN & REPORT =====
+  function fillSaleDropdowns() {
+    document.getElementById('sProdSelect').innerHTML = '<option value="">-- Select Product --</option>' +
+      db.products.map(p => `<option value="${p.id}">${p.name} (₹${p.sale})</option>`).join('');
+  }
+  function fillSaleSizes() {
+    const p = db.products.find(x => x.id === document.getElementById('sProdSelect').value);
+    document.getElementById('sSizeSelect').innerHTML = p ? p.sizes.map(s => `<option value="${s.size}">${s.size} (Qty: ${s.qty})</option>`).join('') : '';
+    if (p) document.getElementById('sRate').value = p.sale;
+  }
+
+  function addSale() {
+    const pid = document.getElementById('sProdSelect').value;
+    const size = document.getElementById('sSizeSelect').value;
+    const manual = document.getElementById('sManualName').value.trim();
+    const qty = Number(document.getElementById('sQty').value) || 1;
+    const rate = Number(document.getElementById('sRate').value) || 0;
+    const mode = document.getElementById('sPayMode').value;
+    const cust = document.getElementById('sCustName').value.trim() || 'Walk-in';
+    let name = manual, cost = 0;
+
+    if (pid) {
+      const p = db.products.find(x => x.id === pid);
+      if (p) {
+        name = p.name; cost = p.cost;
+        const szObj = p.sizes.find(s => s.size === size);
+        if (szObj) szObj.qty = Math.max(0, Number(szObj.qty) - qty);
+      }
+    }
+    if (!name) return alert('Product select ya manual name likhein!');
+    db.sales.unshift({ id: uid(), date: todayStr(), pid, name, size: size || '-', qty, rate, cost, mode, cust });
+    saveDB();
+  }
+
+  function deleteSale(id) {
+    const s = db.sales.find(x => x.id === id);
+    if (!s || !confirm('Bikri delete karein? Stock wapas add ho jayega.')) return;
+    if (s.pid) {
+      const p = db.products.find(x => x.id === s.pid);
+      const sz = p && p.sizes.find(z => z.size === s.size);
+      if (sz) sz.qty = Number(sz.qty) + Number(s.qty);
+    }
+    db.sales = db.sales.filter(x => x.id !== id);
+    saveDB();
+  }
+
+  function editSaleMode(id) {
+    const s = db.sales.find(x => x.id === id);
+    if (!s) return;
+    const newRate = prompt('Naya Rate (Bargaining ₹):', s.rate);
+    const newMode = prompt('Payment Mode (Cash / UPI / Udhar):', s.mode);
+    if (newRate !== null) s.rate = Number(newRate) || s.rate;
+    if (newMode) s.mode = newMode;
+    saveDB();
+  }
+
+  function printBill(id) {
+    const s = db.sales.find(x => x.id === id);
+    if (!s) return;
+    document.getElementById('printArea').innerHTML = `<div class="bill-print">
+      <h2 style="text-align:center;margin:0;">DN FOOTWEAR AND SPORTS</h2>
+      <p style="text-align:center;margin:2px 0;">Bus Stand, Siriyari (Pali)</p><hr/>
+      <p><b>Date:</b> ${s.date} | <b>Customer:</b> ${s.cust}</p>
+      <p><b>Item:</b> ${s.name} (Size: ${s.size})</p>
+      <p><b>Qty:</b> ${s.qty} x ₹${s.rate} = <b>₹${s.qty * s.rate}</b></p>
+      <p><b>Payment Mode:</b> ${s.mode}</p><hr/>
+      <p style="text-align:center;">Dhanyawad! Dobara padharein.</p>
+    </div>`;
+    window.print();
+  }
+
+  function renderSalesReport() {
+    const from = document.getElementById('repFrom').value;
+    const to = document.getElementById('repTo').value;
+    const list = db.sales.filter(s => (!from || s.date >= from) && (!to || s.date <= to));
+    let cash = 0, upi = 0, udhar = 0, profit = 0;
+    list.forEach(s => {
+      const tot = s.qty * s.rate;
+      profit += (s.rate - s.cost) * s.qty;
+      if (s.mode === 'Cash') cash += tot;
+      else if (s.mode === 'UPI') upi += tot;
+      else udhar += tot;
+    });
+    document.getElementById('reportSummary').textContent =
+      `Cash: ₹${cash} | UPI: ₹${upi} | Udhar: ₹${udhar} | Total: ₹${cash+upi+udhar} | Munafa: ₹${profit}`;
+    document.getElementById('salesBody').innerHTML = list.map(s => `<tr>
+      <td>${s.date}</td><td>${s.name}</td><td>${s.size}</td><td>${s.qty}</td>
+      <td>₹${s.rate}</td><td>${s.mode}</td><td>₹${(s.rate-s.cost)*s.qty}</td>
+      <td>
+        <button class="btn btn-outline btn-sm" onclick="printBill('${s.id}')">Bill</button>
+        <button class="btn btn-primary btn-sm" onclick="editSaleMode('${s.id}')">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSale('${s.id}')">Del</button>
+      </td>
+    </tr>`).join('');
+  }
+
+  function printSalesReport() {
+    document.getElementById('printArea').innerHTML = `<div style="padding:20px;">
+      <h2>DN FOOTWEAR AND SPORTS - Bikri Report</h2>
+      <p>${document.getElementById('reportSummary').textContent}</p>
+      ${document.querySelector('#tab-sales table').outerHTML}
+    </div>`;
+    window.print();
+  }
+
+  // ===== BARCODE SCANNER =====
+  function startScanner() {
+    if (html5QrcodeScanner) return;
+    html5QrcodeScanner = new Html5Qrcode("reader");
+    html5QrcodeScanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 220 },
+      code => { handleBarcodeFound(code); }
+    ).catch(err => alert('Camera permission nahi mili: ' + err));
+  }
+  function stopScanner() {
+    if (html5QrcodeScanner) { html5QrcodeScanner.stop().then(() => { html5QrcodeScanner.clear(); html5QrcodeScanner = null; }); }
+  }
+  function handleBarcodeFound(code) {
+    if (!code) return;
+    for (const p of db.products) {
+      const sz = (p.sizes || []).find(s => s.barcode === code);
+      if (sz) {
+        const mode = document.getElementById('scanMode').value;
+        if (mode === 'check') {
+          document.getElementById('scanResult').textContent = `Mil gaya: ${p.name} | Size: ${sz.size} | Stock: ${sz.qty} | Rate: ₹${sz.sale || p.sale}`;
+        } else {
+          if (sz.qty <= 0) return alert('Ye size Out of Stock hai!');
+          sz.qty -= 1;
+          db.sales.unshift({
+            id: uid(), date: todayStr(), pid: p.id, name: p.name, size: sz.size,
+            qty: 1, rate: Number(sz.sale || p.sale), cost: p.cost,
+            mode: document.getElementById('scanPayMode').value, cust: 'Walk-in'
+          });
+          document.getElementById('scanResult').textContent = `Bikri ho gayi: ${p.name} (${sz.size}) - ₹${sz.sale || p.sale}`;
+          saveDB();
+        }
+        return;
+      }
+    }
+    document.getElementById('scanResult').textContent = 'Barcode nahi mila: ' + code;
+  }
+
+  // ===== A4 56-LABEL BARCODE GENERATOR =====
+  function fillBcDropdown() {
+    document.getElementById('bcProd').innerHTML = db.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    loadBcSizes();
+  }
+  function loadBcSizes() {
+    const p = db.products.find(x => x.id === document.getElementById('bcProd').value);
+    document.getElementById('bcSize').innerHTML = p ? p.sizes.map(s => `<option value="${s.size}">${s.size} (${s.barcode})</option>`).join('') : '';
+  }
+  function addToBcQueue() {
+    const p = db.products.find(x => x.id === document.getElementById('bcProd').value);
+    const sizeVal = document.getElementById('bcSize').value;
+    const count = Number(document.getElementById('bcCount').value) || 1;
+    if (!p) return;
+    const sz = p.sizes.find(s => s.size === sizeVal);
+    bcQueue.push({ name: p.name, size: sz.size, barcode: sz.barcode, price: sz.sale || p.sale, count });
+    renderBcQueue();
+  }
+  function renderBcQueue() {
+    document.getElementById('bcQueueBody').innerHTML = bcQueue.map((q, i) => `
+      <tr><td>${q.name}</td><td>${q.size}</td><td>${q.barcode}</td><td>${q.count}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="bcQueue.splice(${i},1);renderBcQueue();">×</button></td></tr>`).join('');
+  }
+  function printBarcodeSheet() {
+    const area = document.getElementById('printArea');
+    area.innerHTML = '<div class="a4-grid" id="a4Grid"></div>';
+    const grid = document.getElementById('a4Grid');
+    let idx = 0;
+    bcQueue.forEach(item => {
+      for (let i = 0; i < item.count; i++) {
+        const div = document.createElement('div');
+        div.className = 'sticker';
+        div.innerHTML = `<div class="st-name">${item.name}</div><svg id="bc_svg_${idx}"></svg><div class="st-meta">Sz:${item.size} | ₹${item.price}</div>`;
+        grid.appendChild(div);
+        JsBarcode(`#bc_svg_${idx}`, item.barcode, { width: 1.1, height: 22, fontSize: 8, margin: 0 });
+        idx++;
+      }
+    });
+    window.print();
+  }
+
+  // ===== RETURN / EXCHANGE =====
+  function fillRetDropdowns() {
+    const opts = '<option value="">-- Select --</option>' + db.products.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    document.getElementById('retProd').innerHTML = opts;
+    document.getElementById('exProd').innerHTML = opts;
+  }
+  function fillRetSizes(pSel, sSel) {
+    const p = db.products.find(x => x.id === document.getElementById(pSel).value);
+    document.getElementById(sSel).innerHTML = p ? p.sizes.map(s => `<option value="${s.size}">${s.size} (${s.qty})</option>`).join('') : '';
+  }
+  function processReturnExchange() {
+    const rp = db.products.find(x => x.id === document.getElementById('retProd').value);
+    const rs = document.getElementById('retSize').value;
+    const ep = db.products.find(x => x.id === document.getElementById('exProd').value);
+    const es = document.getElementById('exSize').value;
+    if (rp && rs) { const sz = rp.sizes.find(s => s.size === rs); if (sz) sz.qty += 1; }
+    if (ep && es) { const sz = ep.sizes.find(s => s.size === es); if (sz) sz.qty = Math.max(0, sz.qty - 1); }
+    db.returns.unshift({
+      id: uid(), date: todayStr(),
+      ret: rp ? `${rp.name} (${rs})` : '-',
+      ex: ep ? `${ep.name} (${es})` : '-',
+      diff: Number(document.getElementById('retDiff').value) || 0
+    });
+    saveDB();
+  }
+
+  // ===== UDHAR, SUPPLIER, EXPENSE =====
+  function addUdhar() {
+    db.udhar.unshift({
+      id: uid(), date: todayStr(), name: document.getElementById('uName').value,
+      phone: document.getElementById('uPhone').value, amt: Number(document.getElementById('uAmt').value)||0,
+      type: document.getElementById('uType').value, note: document.getElementById('uNote').value
+    });
+    saveDB();
+  }
+  function addSupplier() {
+    db.suppliers.unshift({
+      id: uid(), date: todayStr(), name: document.getElementById('supName').value,
+      item: document.getElementById('supItem').value, amt: Number(document.getElementById('supAmt').value)||0,
+      type: document.getElementById('supType').value
+    });
+    saveDB();
+  }
+  function addExpense() {
+    db.expenses.unshift({
+      id: uid(), date: todayStr(), note: document.getElementById('expNote').value,
+      amt: Number(document.getElementById('expAmt').value)||0
+    });
+    saveDB();
+  }
+
+  // ===== SLIDER & BACKUP =====
+  function addSliderMedia(e) {
+    Array.from(e.target.files).forEach(file => {
+      const r = new FileReader();
+      r.onload = ev => { db.sliders.push({ id: uid(), type: file.type, src: ev.target.result }); saveDB(); };
+      r.readAsDataURL(file);
+    });
+  }
+  function exportBackup() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(db)], { type: 'application/json' }));
+    a.download = 'dn_footwear_backup_' + todayStr() + '.json';
+    a.click();
+  }
+  function importBackup(e) {
+    const r = new FileReader();
+    r.onload = ev => { db = JSON.parse(ev.target.result); saveDB(); alert('Backup restore ho gaya!'); };
+    r.readAsText(e.target.files[0]);
+  }
+
+  // ===== DASHBOARD & REFRESH =====
+  function renderDashboard() {
+    let totalStock = 0, totalVal = 0;
+    db.products.forEach(p => (p.sizes||[]).forEach(s => { totalStock += Number(s.qty); totalVal += Number(s.qty) * Number(p.cost); }));
+    const todaySales = db.sales.filter(s => s.date === todayStr());
+    let tRev = 0, tProfit = 0;
+    todaySales.forEach(s => { tRev += s.qty * s.rate; tProfit += (s.rate - s.cost) * s.qty; });
+    document.getElementById('dashStats').innerHTML = `
+      <div class="stat-card"><div class="lbl">Kul Stock (Pairs)</div><div class="val">${totalStock}</div></div>
+      <div class="stat-card" style="border-color:var(--success)"><div class="lbl">Kul Stock Value (Kharid)</div><div class="val">₹${totalVal}</div></div>
+      <div class="stat-card" style="border-color:var(--accent)"><div class="lbl">Aaj ki Bikri</div><div class="val">₹${tRev}</div></div>
+      <div class="stat-card" style="border-color:#7c3aed"><div class="lbl">Aaj ka Munafa</div><div class="val">₹${tProfit}</div></div>
+    `;
+    document.getElementById('dashTodaySales').innerHTML = todaySales.map(s => `
+      <tr><td>${s.name}</td><td>${s.size}</td><td>${s.mode}</td><td>₹${s.rate}</td><td>₹${s.cost}</td><td>₹${(s.rate-s.cost)*s.qty}</td><td>${s.date}</td></tr>`).join('');
+  }
+
+  function refreshAll() {
+    renderCustomerCatalog();
+    renderDashboard();
+    renderAdminStock();
+    renderSalesReport();
+    document.getElementById('retBody').innerHTML = db.returns.map(r => `<tr><td>${r.date}</td><td>${r.ret}</td><td>${r.ex}</td><td>₹${r.diff}</td><td><button class="btn btn-danger btn-sm" onclick="db.returns=db.returns.filter(x=>x.id!=='${r.id}');saveDB();">Del</button></td></tr>`).join('');
+    document.getElementById('udharBody').innerHTML = db.udhar.map(u => `<tr><td>${u.date}</td><td>${u.name}</td><td>${u.phone}</td><td>${u.type}</td><td>₹${u.amt}</td><td>${u.note}</td><td><button class="btn btn-danger btn-sm" onclick="db.udhar=db.udhar.filter(x=>x.id!=='${u.id}');saveDB();">Del</button></td></tr>`).join('');
+    document.getElementById('supBody').innerHTML = db.suppliers.map(s => `<tr><td>${s.date}</td><td>${s.name}</td><td>${s.item}</td><td>${s.type}</td><td>₹${s.amt}</td><td><button class="btn btn-danger btn-sm" onclick="db.suppliers=db.suppliers.filter(x=>x.id!=='${s.id}');saveDB();">Del</button></td></tr>`).join('');
+    document.getElementById('expBody').innerHTML = db.expenses.map(e => `<tr><td>${e.date}</td><td>${e.note}</td><td>₹${e.amt}</td><td><button class="btn btn-danger btn-sm" onclick="db.expenses=db.expenses.filter(x=>x.id!=='${e.id}');saveDB();">Del</button></td></tr>`).join('');
+    document.getElementById('adminSliderList').innerHTML = db.sliders.map((s,i) => `<div class="thumb-card">${s.type.startsWith('video')?`<video src="${s.src}"></video>`:`<img src="${s.src}"/>`}<button class="btn btn-danger btn-sm" style="width:100%;margin-top:3px;" onclick="db.sliders.splice(${i},1);saveDB();">Remove</button></div>`).join('');
+  }
+
+  // INIT
+  if (isAdminUrl) {
+    document.getElementById('adminSwitchWrap').style.display = 'flex';
+    document.getElementById('adminView').style.display = 'block';
+    document.getElementById('customerView').style.display = 'none';
+    document.getElementById('toggleViewBtn').textContent = 'Customer View';
+  }
+  loadPresetSizes();
+  refreshAll();
+</script>
 </body>
 </html>
