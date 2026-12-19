@@ -814,27 +814,72 @@ function setSyncBadge(text, color='#ffe500') {
   if (!el) return;
   el.innerText = text; el.style.background = color;
 }
+// ===== OFFLINE SYNC QUEUE SYSTEM =====
+const PENDING_SYNC_KEY = 'DN_FOOTWEAR_PENDING_SYNC';
+
+function hasPendingSync() {
+  return localStorage.getItem(PENDING_SYNC_KEY) === '1';
+}
+function markPendingSync(val) {
+  if (val) localStorage.setItem(PENDING_SYNC_KEY, '1');
+  else localStorage.removeItem(PENDING_SYNC_KEY);
+}
+
 function saveDB() {
   localStorage.setItem(DB_KEY, JSON.stringify(db));
+  markPendingSync(true); // Change ko offline queue me mark karein
   refreshAll();
   pushToGoogleSheet();
 }
+
 async function pushToGoogleSheet() {
   if (!gsUrl) return;
+  if (!navigator.onLine) {
+    setSyncBadge('Offline (Pending)', '#ffcc80');
+    return;
+  }
   setSyncBadge('Syncing...', '#fff3cd');
   try {
-    await fetch(gsUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(db) });
+    await fetch(gsUrl, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(db)
+    });
+    markPendingSync(false); // Sync successful, queue clear
     setSyncBadge('Synced ✓', '#a5d6a7');
-  } catch (err) { setSyncBadge('Sync Err', '#ef9a9a'); }
+  } catch (err) {
+    markPendingSync(true);
+    setSyncBadge('Retry Pending', '#ef9a9a');
+  }
 }
+
 async function pullFromGoogleSheet(showMsg = false) {
   if (!gsUrl) return;
+  // Agar local me unsynced offline bills hain, to pehle unhe push karein taaki data overwrite na ho
+  if (hasPendingSync()) {
+    await pushToGoogleSheet();
+    if (showMsg) alert('Pehle offline pending data Google Sheet par save kar diya gaya hai!');
+    return;
+  }
+  if (!navigator.onLine) {
+    setSyncBadge('Offline', '#ffcc80');
+    return;
+  }
   setSyncBadge('Loading...', '#fff3cd');
   try {
     const res = await fetch(gsUrl + '?t=' + Date.now());
     const data = await res.json();
-    if (data && data.products) { db = data; localStorage.setItem(DB_KEY, JSON.stringify(db)); refreshAll(); setSyncBadge('Live ✓', '#a5d6a7'); if (showMsg) alert('Google Sheet se latest data aa gaya!'); }
-  } catch (err) { setSyncBadge('Offline', '#ef9a9a'); }
+    if (data && data.products) {
+      db = data;
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      refreshAll();
+      setSyncBadge('Live ✓', '#a5d6a7');
+      if (showMsg) alert('Google Sheet se latest data aa gaya!');
+    }
+  } catch (err) {
+    setSyncBadge('Offline', '#ef9a9a');
+  }
 }
 function saveGsUrl() {
   gsUrl = document.getElementById('gsUrlInput').value.trim();
@@ -1480,6 +1525,25 @@ window.addEventListener('online', () => {
 window.addEventListener('offline', () => {
   setSyncBadge('Offline Mode', '#ffcc80');
 });
+  window.addEventListener('online', () => {
+  if (hasPendingSync()) {
+    setSyncBadge('Syncing Pending...', '#fff3cd');
+    pushToGoogleSheet();
+  } else {
+    setSyncBadge('Online ✓', '#a5d6a7');
+  }
+});
+
+window.addEventListener('offline', () => {
+  setSyncBadge(hasPendingSync() ? 'Offline (Pending)' : 'Offline Mode', '#ffcc80');
+});
+
+// App khulte hi ya har 60 second me check karega ki koi offline bill pending to nahi hai
+setInterval(() => {
+  if (navigator.onLine && hasPendingSync() && gsUrl) {
+    pushToGoogleSheet();
+  }
+}, 60000);
 </script>
 </body>
 </html>
