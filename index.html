@@ -532,22 +532,7 @@
         <div class="fg"><label>Customer Name</label><input type="text" id="billCust" placeholder="Walk-in"></div>
         <div class="fg"><label>Customer Mobile (WhatsApp & Loyalty)</label><input type="text" id="billMob" placeholder="10 digit"></div>
         <div class="fg"><label>Extra Discount (₹)</label><input type="number" id="billDisc" value="0" oninput="renderBillCart()"></div>
-        <div class="fg">
-  <label>Payment Mode</label>
-  <select id="billMode" onchange="toggleSplitBox()">
-    <option value="Cash">Cash</option>
-    <option value="UPI">UPI</option>
-    <option value="Split">Split (Cash + UPI)</option>
-    <option value="Udhar">Udhar</option>
-  </select>
-</div>
-<div class="fg hidden" id="splitPayBox" style="background:#fef9c3; padding:6px; border-radius:6px; border:1px solid #facc15;">
-  <label style="color:#854d0e;">Split Amount (Cash + UPI)</label>
-  <div style="display:flex; gap:6px;">
-    <input type="number" id="splitCash" placeholder="Cash ₹" oninput="autoCalcSplitUpi()" style="flex:1;">
-    <input type="number" id="splitUpi" placeholder="UPI ₹" style="flex:1;">
-  </div>
-</div>
+        <div class="fg"><label>Payment Mode</label><select id="billMode"><option>Cash</option><option>UPI</option><option>Udhar</option></select></div>
         <div class="fg" style="display:flex; flex-direction:column; justify-content:flex-end; gap:5px;">
           <div style="font-size:15px; font-weight:800; color:#15803d;">Final Total: ₹<span id="billFinalTotal">0</span></div>
           <div style="display:flex; gap:6px;">
@@ -1187,31 +1172,9 @@ function showUpiQr(amount, note = 'DN Footwear & Sports') {
   new QRCode(box, { text: upiUri, width: 190, height: 190 });
   document.getElementById('upiModal').classList.remove('hidden');
 }
-function toggleSplitBox() {
-  const mode = document.getElementById('billMode').value;
-  const box = document.getElementById('splitPayBox');
-  if (mode === 'Split') {
-    box.classList.remove('hidden');
-    const tot = Number(document.getElementById('billFinalTotal').innerText) || 0;
-    document.getElementById('splitCash').value = '';
-    document.getElementById('splitUpi').value = tot;
-  } else {
-    box.classList.add('hidden');
-  }
-}
-
-function autoCalcSplitUpi() {
-  const tot = Number(document.getElementById('billFinalTotal').innerText) || 0;
-  const cash = Number(document.getElementById('splitCash').value) || 0;
-  document.getElementById('splitUpi').value = Math.max(0, tot - cash);
-}
-
 function showUpiQrForCurrent() {
-  const mode = document.getElementById('billMode').value;
-  const amt = mode === 'Split'
-    ? (Number(document.getElementById('splitUpi').value) || 0)
-    : (Number(document.getElementById('billFinalTotal').innerText) || 0);
-  showUpiQr(amt, mode === 'Split' ? 'Split UPI Payment' : 'Bill Payment');
+  const amt = Number(document.getElementById('billFinalTotal').innerText) || 0;
+  showUpiQr(amt, 'Bill Payment');
 }
 
 function finalizeBill() {
@@ -1226,45 +1189,19 @@ function finalizeBill() {
   const subTotal = billCart.reduce((s, c) => s + (c.qty * c.price), 0);
   const finalTotal = Math.max(0, subTotal - disc);
 
-  let cashAmt = 0, upiAmt = 0;
-  if (mode === 'Split') {
-    cashAmt = Number(document.getElementById('splitCash').value) || 0;
-    upiAmt = Number(document.getElementById('splitUpi').value) || 0;
-    if (cashAmt + upiAmt !== finalTotal) {
-      return alert(`Cash (₹${cashAmt}) + UPI (₹${upiAmt}) ka total ₹${finalTotal} hona chahiye!`);
-    }
-  } else if (mode === 'Cash') {
-    cashAmt = finalTotal;
-  } else if (mode === 'UPI') {
-    upiAmt = finalTotal;
-  }
-
   billCart.forEach(item => {
     const p = db.products.find(x => x.id === item.pid);
     if (p && p.sizes && p.sizes[item.size]) p.sizes[item.size].qty = Math.max(0, p.sizes[item.size].qty - item.qty);
   });
 
-  db.sales.unshift({
-    id: billId, date, cust, mob, mode, cashAmt, upiAmt, disc,
-    total: finalTotal, items: JSON.parse(JSON.stringify(billCart))
-  });
-  if (mode === 'Udhar') {
-    db.udhar.unshift({ id:'U'+Date.now(), date, name:cust, mob, type:'Udhar', amt:finalTotal, note:`Bill: ${billId}` });
-  }
+  db.sales.unshift({ id: billId, date, cust, mob, mode, disc, total: finalTotal, items: JSON.parse(JSON.stringify(billCart)) });
+  if (mode === 'Udhar') db.udhar.unshift({ id:'U'+Date.now(), date, name:cust, mob, type:'Udhar', amt:finalTotal, note:`Bill: ${billId}` });
 
   billCart = [];
-  document.getElementById('billCust').value='';
-  document.getElementById('billMob').value='';
-  document.getElementById('billDisc').value=0;
-  document.getElementById('billMode').value='Cash';
-  toggleSplitBox();
-  renderBillCart();
-  saveDB();
-
+  document.getElementById('billCust').value=''; document.getElementById('billMob').value=''; document.getElementById('billDisc').value=0;
+  renderBillCart(); saveDB();
   if (mode === 'UPI' && db.upiId) {
     showUpiQr(finalTotal, `Bill ${billId}`);
-  } else if (mode === 'Split' && upiAmt > 0 && db.upiId) {
-    showUpiQr(upiAmt, `Split Bill ${billId} (UPI Part)`);
   } else {
     alert(`Bill ${billId} save ho gaya! Niche se Print ya WhatsApp karein.`);
   }
@@ -1298,11 +1235,8 @@ function sendBillWA(id) {
 function renderSales() {
   const f = document.getElementById('repFrom').value, t = document.getElementById('repTo').value;
   const filtered = db.sales.filter(s => (!f || s.date >= f) && (!t || s.date <= t));
-  const t = getSaleTotal(s);
-    if (s.mode === 'Split') { cash += (Number(s.cashAmt)||0); upi += (Number(s.upiAmt)||0); }
-    else if (s.mode === 'Cash') cash += t;
-    else if (s.mode === 'UPI') upi += t;
-    else udhar += t;
+  let cash=0, upi=0, udhar=0;
+  filtered.forEach(s => { const tot = getSaleTotal(s); if (s.mode==='Cash') cash+=tot; else if (s.mode==='UPI') upi+=tot; else udhar+=tot; });
   document.getElementById('reportSummary').innerText = `Cash: ₹${cash} | UPI: ₹${upi} | Udhar: ₹${udhar} | TOTAL: ₹${cash+upi+udhar}`;
   document.getElementById('salesList').innerHTML = filtered.map(s => {
     const itemsTxt = getSaleItems(s).map(i => `${i.name} (${i.size}×${i.qty})`).join(', ');
