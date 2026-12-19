@@ -1,0 +1,24 @@
+{
+  "name": "DN Footwear & Sports POS",
+  "short_name": "DN Footwear",
+  "description": "DN Footwear & Sports Siriyari — Catalog & Admin POS App",
+  "start_url": "./index.html?admin=true",
+  "display": "standalone",
+  "background_color": "#1d4ed8",
+  "theme_color": "#1d4ed8",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192x192/1d4ed8/fde047.png?text=DN",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://via.placeholder.com/512x512/1d4ed8/fde047.png?text=DN",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
