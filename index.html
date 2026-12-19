@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>DN Footwear & Sports - Catalog & Admin POS</title>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1d4ed8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="https://via.placeholder.com/192x192/1d4ed8/fde047.png?text=DN">
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
@@ -1458,6 +1463,23 @@ function refreshAll() {
   document.getElementById('supplierList').innerHTML = db.suppliers.map((s,i) => `<tr><td>${s.date}</td><td>${s.name}</td><td>${s.item}</td><td>₹${s.amt}</td><td>${s.status}</td><td><button class="btn btn-primary btn-sm" onclick="editSupplier('${s.id}')">Edit</button> <button class="btn btn-red btn-sm" onclick="db.suppliers.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
   document.getElementById('expenseList').innerHTML = db.expenses.map((e,i) => `<tr><td>${e.date}</td><td>${e.name}</td><td>₹${e.amt}</td><td><button class="btn btn-primary btn-sm" onclick="editExpense('${e.id}')">Edit</button> <button class="btn btn-red btn-sm" onclick="db.expenses.splice(${i},1);saveDB();">Del</button></td></tr>`).join('');
 }
+  // ===== PWA OFFLINE MODE & INSTALL BUTTON =====
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => console.log('DN Footwear Offline App Ready ✓'))
+      .catch((err) => console.log('SW Error:', err));
+  });
+}
+
+// Online / Offline Status Badge Update
+window.addEventListener('online', () => {
+  setSyncBadge('Online ✓', '#a5d6a7');
+  if (gsUrl) pushToGoogleSheet();
+});
+window.addEventListener('offline', () => {
+  setSyncBadge('Offline Mode', '#ffcc80');
+});
 </script>
 </body>
 </html>
