@@ -92,6 +92,16 @@
   .b-HOT { background: linear-gradient(135deg, #f12711, #f5af19); }
   .b-NEW { background: linear-gradient(135deg, #2563eb, #06b6d4); }
   .b-SALE { background: linear-gradient(135deg, #db2777, #9333ea); }
+  .p-share-btn {
+    position: absolute; top: 8px; right: 8px; z-index: 6;
+    background: rgba(255, 255, 255, 0.92); color: #1d4ed8;
+    border: 1px solid #cbd5e1; border-radius: 50%;
+    width: 30px; height: 30px; font-size: 14px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+    transition: transform 0.15s ease;
+  }
+  .p-share-btn:hover { transform: scale(1.1); background: #eff6ff; }
 
   .p-media { position: relative; width: 100%; height: 210px; background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%); border-bottom: 1px solid #f1f5f9; padding: 6px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
   .p-media img, .p-media video { width: 100%; height: 100%; object-fit: contain; }
@@ -1015,7 +1025,7 @@ function renderCustomerCatalog() {
     const sizesHtml = Object.entries(p.sizes || {}).map(([sz, obj]) => obj.qty > 0 ? `<span class="sz-badge clickable ${selectedSizeMap[p.id]===sz?'selected':''}" onclick="selectCardSize('${p.id}','${sz}')">${sz}</span>` : `<span class="sz-badge out" title="Click to ask availability" onclick="askSizeOnWhatsApp('${p.name.replace(/'/g,"\\'")}','${sz}')">${sz}</span>`).join('');
     const displayRate = (selectedSizeMap[p.id] && p.sizes[selectedSizeMap[p.id]] && p.sizes[selectedSizeMap[p.id]].sell) ? p.sizes[selectedSizeMap[p.id]].sell : p.sell;
     const badgeHtml = p.badge ? `<span class="p-badge b-${p.badge}">${p.badge==='HOT'?'🔥 HOT DEAL':p.badge}</span>` : '';
-    return `<div class="p-card">${badgeHtml}<div class="p-media">${m.type==='video'?`<video src="${m.src}" controls muted></video>`:`<img src="${m.src}">`}${media.length>1?`<button class="m-nav m-prev" onclick="slideCardMedia('${p.id}',-1,${media.length})">❮</button><button class="m-nav m-next" onclick="slideCardMedia('${p.id}',1,${media.length})">❯</button>`:''}</div><div class="p-info"><div class="p-cat">${p.cat}</div><div class="p-name">${p.name}</div><div class="p-price"><span class="p-sell">₹${displayRate}</span>${p.mrp>displayRate?`<span class="p-mrp">₹${p.mrp}</span><span class="p-off">${Math.round(((p.mrp-displayRate)/p.mrp)*100)}% off</span>`:''}</div><div class="sizes-row">${sizesHtml}</div>${avail.length?`<div class="card-actions"><button style="color:#fff;" onclick="addToCart('${p.id}')">+ Cart</button><button style="color:#fff;" onclick="orderOnWhatsApp('${p.id}')">💬 Order</button></div>`:`<button class="btn-wa" style="width:100%;margin-top:8px;padding:7px;border:none;border-radius:8px;background:#f59e0b;color:#fff;font-weight:700;cursor:pointer;" onclick="askSizeOnWhatsApp('${p.name.replace(/'/g,"\\'")}','Any')">🔔 Notify / Size Puchhein</button>`}</div></div>`;
+    return `<div class="p-card">${badgeHtml}<button class="p-share-btn" title="Share karein" onclick="shareProductCard('${p.id}')">📤</button><div class="p-media">${m.type==='video'?`<video src="${m.src}" controls muted></video>`:`<img src="${m.src}">`}${media.length>1?`<button class="m-nav m-prev" onclick="slideCardMedia('${p.id}',-1,${media.length})">❮</button><button class="m-nav m-next" onclick="slideCardMedia('${p.id}',1,${media.length})">❯</button>`:''}</div><div class="p-info"><div class="p-cat">${p.cat}</div><div class="p-name">${p.name}</div><div class="p-price"><span class="p-sell">₹${displayRate}</span>${p.mrp>displayRate?`<span class="p-mrp">₹${p.mrp}</span><span class="p-off">${Math.round(((p.mrp-displayRate)/p.mrp)*100)}% off</span>`:''}</div><div class="sizes-row">${sizesHtml}</div>${avail.length?`<div class="card-actions"><button style="color:#fff;" onclick="addToCart('${p.id}')">+ Cart</button><button style="color:#fff;" onclick="orderOnWhatsApp('${p.id}')">💬 Order</button></div>`:`<button class="btn-wa" style="width:100%;margin-top:8px;padding:7px;border:none;border-radius:8px;background:#f59e0b;color:#fff;font-weight:700;cursor:pointer;" onclick="askSizeOnWhatsApp('${p.name.replace(/'/g,"\\'")}','Any')">🔔 Notify / Size Puchhein</button>`}</div></div>`;
   }).join('');
 }
 
@@ -1702,6 +1712,57 @@ function sendDailyClosingWA() {
   if (cleanMob.length === 10) cleanMob = '91' + cleanMob;
 
   window.open(`https://wa.me/${cleanMob}?text=${msg}`, '_blank');
+}
+  // ===== QUICK SHARE PRODUCT CARD (PHOTO + SIZE + RATE) =====
+async function shareProductCard(pid) {
+  const p = db.products.find(x => x.id === pid);
+  if (!p) return;
+
+  const availSizes = Object.entries(p.sizes || {})
+    .filter(([sz, obj]) => obj.qty > 0)
+    .map(([sz]) => sz);
+
+  let selectedSz = selectedSizeMap[pid];
+  if (!selectedSz || !p.sizes[selectedSz] || p.sizes[selectedSz].qty <= 0) {
+    selectedSz = availSizes.length ? availSizes[0] : 'Out of Stock';
+  }
+
+  const rate = (p.sizes && p.sizes[selectedSz] && p.sizes[selectedSz].sell)
+    ? p.sizes[selectedSz].sell
+    : p.sell;
+  const shopUrl = window.location.origin + window.location.pathname;
+  const mrpTxt = p.mrp > rate ? ` (MRP ₹${p.mrp})` : '';
+
+  const textMsg =
+    `👟 *${p.name}* (${p.cat})\n` +
+    `💰 Rate: *₹${rate}*${mrpTxt}\n` +
+    `📏 Size: *${selectedSz}*\n` +
+    `✅ Available Sizes: ${availSizes.length ? availSizes.join(', ') : 'Currently Out of Stock'}\n` +
+    `📍 *DN Footwear & Sports, Siriyari*\n` +
+    `🛒 Dekhne ke liye link: ${shopUrl}`;
+
+  // Mobile par agar native Share + Photo support ho
+  if (navigator.share) {
+    try {
+      const shareData = { title: p.name, text: textMsg };
+      const firstImg = (p.media || []).find(m => m.type === 'image' && m.src.startsWith('data:image'));
+      if (firstImg && navigator.canShare) {
+        const res = await fetch(firstImg.src);
+        const blob = await res.blob();
+        const file = new File([blob], `${p.id}.jpg`, { type: blob.type || 'image/jpeg' });
+        if (navigator.canShare({ files: [file] })) {
+          shareData.files = [file];
+        }
+      }
+      await navigator.share(shareData);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return; // User ne cancel kiya
+    }
+  }
+
+  // Fallback: Seedha WhatsApp Share kholein
+  window.open(`https://wa.me/?text=${encodeURIComponent(textMsg)}`, '_blank');
 }
 </script>
 </body>
