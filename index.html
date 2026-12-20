@@ -752,6 +752,12 @@
       <button class="btn btn-accent" onclick="updateAdminPin()">Change PIN</button>
     </div>
     <hr style="margin:16px 0;">
+    <h3>Staff (Salesman) PIN — Sirf Billing & Exchange ke liye</h3>
+    <div style="display:flex; gap:8px; margin-top:6px; align-items:center; flex-wrap:wrap;">
+      <input type="text" id="newStaffPin" placeholder="Naya Staff PIN (e.g. 5555)" maxlength="8" style="padding:8px; border:1px solid #ccc; border-radius:4px; width:200px;">
+      <button class="btn btn-primary" onclick="updateStaffPin()">Change Staff PIN</button>
+    </div>
+    <hr style="margin:16px 0;">
     <h3>Google Sheets Real-Time Live Sync</h3>
     <div style="display:flex; gap:8px; flex-wrap:wrap; margin:8px 0;">
       <input type="text" id="gsUrlInput" placeholder="https://script.google.com/macros/s/....../exec" style="flex:1; min-width:260px; padding:8px; border:1px solid #ccc; border-radius:4px;">
@@ -912,13 +918,75 @@ function saveOfferText() {
   saveDB(); alert('Offer Strip update ho gayi!');
 }
 
+let userRole = 'none'; // 'owner' ya 'staff'
+
 function verifyAdminPin() {
-  if (document.getElementById('pinInput').value.trim() === (db.adminPin || '1234')) {
+  const entered = document.getElementById('pinInput').value.trim();
+  const ownerPin = db.adminPin || '1234';
+  const staffPin = db.staffPin || '5555';
+
+  if (entered === ownerPin) {
+    userRole = 'owner';
     adminUnlocked = true;
     document.getElementById('pinModal').classList.add('hidden');
     document.getElementById('adminSwitchArea').classList.remove('hidden');
-    currentMode = 'admin'; applyMode(); refreshAll();
-  } else { document.getElementById('pinError').innerText = 'Galat PIN! Dubara koshish karein.'; }
+    currentMode = 'admin';
+    applyMode();
+    applyRolePermissions();
+    refreshAll();
+  } else if (entered === staffPin) {
+    userRole = 'staff';
+    adminUnlocked = true;
+    document.getElementById('pinModal').classList.add('hidden');
+    document.getElementById('adminSwitchArea').classList.remove('hidden');
+    currentMode = 'admin';
+    applyMode();
+    applyRolePermissions();
+    refreshAll();
+  } else {
+    document.getElementById('pinError').innerText = 'Galat PIN! Owner ya Staff PIN dalein.';
+  }
+}
+
+function updateStaffPin() {
+  const sp = document.getElementById('newStaffPin').value.trim();
+  if (sp.length < 4) return alert('Kam se kam 4 digit ka Staff PIN dalein');
+  if (sp === (db.adminPin || '1234')) return alert('Staff PIN aur Owner PIN alag-alag hone chahiye!');
+  db.staffPin = sp;
+  document.getElementById('newStaffPin').value = '';
+  saveDB();
+  alert('Naya Staff PIN save ho gaya!');
+}
+
+function applyRolePermissions() {
+  const tabs = document.querySelectorAll('.admin-tab');
+  // Tabs index: 0:Dash, 1:Stock, 2:Billing, 3:Barcode, 4:Loyalty, 5:Return, 6:Udhar, 7:Supplier, 8:Expense, 9:Slider, 10:Sync
+  const allowedForStaff = [2, 3, 5]; // Staff ko sirf Billing, Barcode Check aur Return/Exchange dikhega
+
+  if (userRole === 'staff') {
+    tabs.forEach((btn, i) => {
+      if (allowedForStaff.includes(i)) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+    });
+    // Default me seedha Billing tab kholein
+    if (tabs[2]) tabs[2].click();
+    // Staff ke liye Delete Bill button chhupa dein
+    const styleId = 'staff-hide-style';
+    if (!document.getElementById(styleId)) {
+      const st = document.createElement('style');
+      st.id = styleId;
+      st.innerHTML = `
+        #salesList .btn-red { display: none !important; }
+        #checkResult { font-size: 13px; }
+      `;
+      document.head.appendChild(st);
+    }
+  } else {
+    // Owner ke liye sab kuch khula rahega
+    tabs.forEach(btn => btn.classList.remove('hidden'));
+    const oldSt = document.getElementById('staff-hide-style');
+    if (oldSt) oldSt.remove();
+  }
 }
 function updateAdminPin() {
   const np = document.getElementById('newAdminPin').value.trim();
@@ -1305,8 +1373,8 @@ function startScanner(type) {
       const qty = (p.sizes && p.sizes[sz]) ? p.sizes[sz].qty : 0;
       const box = document.getElementById('checkResult');
       box.style.display = 'block';
-      box.innerHTML = `<strong>${p.name}</strong> | Size: ${sz} | Stock: <strong>${qty}</strong> | Bikri: ₹${p.sell} | Kharid: ₹${p.cost} | Code: <code>${code}</code>`;
-    }
+const costTxt = userRole === 'owner' ? ` | Kharid: ₹${p.cost}` : '';
+      box.innerHTML = `<strong>${p.name}</strong> | Size: ${sz} | Stock: <strong>${qty}</strong> | Bikri: ₹${p.sell}${costTxt} | Code: <code>${code}</code>`;    }
   });
 }
 function stopScanner() { if (html5QrCode) { html5QrCode.stop().catch(()=>{}); html5QrCode = null; } document.getElementById('saleScannerWrap').classList.add('hidden'); document.getElementById('checkScannerWrap').classList.add('hidden'); }
