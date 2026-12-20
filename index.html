@@ -227,6 +227,18 @@
   .hidden { display: none !important; }
   .scanner-box { max-width: 360px; margin: 10px auto; border: 2px solid var(--primary); border-radius: 8px; overflow: hidden; }
   .sync-badge { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: #ffe500; color: #000; font-weight: 700; margin-left: 6px; }
+  .b-CLEARANCE {
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    color: #fde047;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    border: 1px solid #fde047;
+    animation: clearancePulse 1.6s infinite;
+  }
+  @keyframes clearancePulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
 </style>
 </head>
 <body>
@@ -444,6 +456,10 @@
 
     <div class="dead-stock-box">
       <strong style="color:#0369a1;">🧊 Dead Stock / Slow-Moving (Pichle 30 din me bikri zero):</strong>
+      <div style="margin:6px 0;">
+        <button class="btn btn-red btn-sm" onclick="markDeadStockClearance()">🔥 Sabhi Dead Stock par CLEARANCE Badge Lagayein</button>
+        <button class="btn btn-outline btn-sm" onclick="clearAllClearanceBadges()">Clearance Hatayein</button>
+      </div>
       <div id="deadStockList" style="margin-top:6px;"></div>
     </div>
 
@@ -2117,6 +2133,65 @@ function lookupKioskCode(rawCode) {
       <div>${availSizesHtml || '<span style="color:#dc2626;">Out of Stock</span>'}</div>
     </div>
   `;
+}
+  // ===== DEAD STOCK CLEARANCE SALE TAG GENERATOR =====
+function markDeadStockClearance() {
+  const daysLimit = Number(prompt('Kitne din se na bike maal ko Clearance me daalna hai? (e.g. 30 ya 60):', '30')) || 30;
+  const discountPct = Number(prompt('Clearance par kitne % extra discount dena hai? (0 likhein agar sirf badge lagana hai):', '10')) || 0;
+
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - daysLimit);
+  const cutoffStr = cutoff.toISOString().split('T')[0];
+
+  // Un products ke IDs nikaalein jo cutoff date ke baad bike hain
+  const recentlySoldIds = new Set();
+  (db.sales || []).forEach(s => {
+    if (s.date >= cutoffStr) {
+      getSaleItems(s).forEach(it => recentlySoldIds.add(it.pid || it.id));
+    }
+  });
+
+  let updatedCount = 0;
+  (db.products || []).forEach(p => {
+    const totalQty = Object.values(p.sizes || {}).reduce((sum, o) => sum + (Number(o.qty) || 0), 0);
+    if (totalQty > 0 && !recentlySoldIds.has(p.id)) {
+      // Original price save rakhein taaki baad me wapas la sakein
+      if (!p.origSellBeforeClearance) p.origSellBeforeClearance = p.sell;
+      p.badge = 'CLEARANCE';
+      if (discountPct > 0) {
+        const discounted = Math.round(p.origSellBeforeClearance * (1 - discountPct / 100));
+        // Cost price se neeche na jaye
+        p.sell = Math.max(Number(p.cost) || 0, discounted);
+      }
+      updatedCount++;
+    }
+  });
+
+  if (updatedCount > 0) {
+    saveDB();
+    refreshAll();
+    alert(`🔥 ${updatedCount} Dead Stock products par CLEARANCE badge aur ${discountPct}% discount lag gaya hai!`);
+  } else {
+    alert(`Pichle ${daysLimit} din me koi bhi unsold (Dead Stock) item nahi mila ✅`);
+  }
+}
+
+function clearAllClearanceBadges() {
+  if (!confirm('Kya sabhi CLEARANCE badges hatakar original rate wapas laane hain?')) return;
+  let restored = 0;
+  (db.products || []).forEach(p => {
+    if (p.badge === 'CLEARANCE') {
+      p.badge = '';
+      if (p.origSellBeforeClearance) {
+        p.sell = p.origSellBeforeClearance;
+        delete p.origSellBeforeClearance;
+      }
+      restored++;
+    }
+  });
+  saveDB();
+  refreshAll();
+  alert(`${restored} products se Clearance badge hata diya gaya aur original rate restore ho gaye.`);
 }
 </script>
 </body>
