@@ -239,6 +239,34 @@
     0%, 100% { transform: scale(1); }
     50% { transform: scale(1.06); }
   }
+  /* FOOTWEAR MENU CARD PRINT STYLE */
+  .menu-card-grid {
+    display: grid;
+    gap: 12px;
+    background: #fff;
+    padding: 16px;
+    border-radius: 8px;
+  }
+  .menu-item-card {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    text-align: center;
+    background: #fff;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .menu-item-card img {
+    width: 100%;
+    height: 150px;
+    object-fit: contain;
+    background: #fff;
+    padding: 6px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+  @media print {
+    .no-print-menu { display: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -398,6 +426,7 @@
     <button class="admin-tab" onclick="openTab('tabSupplier', this)">Supplier Khata</button>
     <button class="admin-tab" onclick="openTab('tabExpense', this)">Daily Kharcha</button>
     <button class="admin-tab" onclick="openTab('tabGalla', this)">🏦 Galla Balance</button>
+    <button class="admin-tab" onclick="openTab('tabMenuCard', this)">📖 Menu Card</button>
     <button class="admin-tab" onclick="openTab('tabSlider', this)">Slider & Offer</button>
     <button class="admin-tab" onclick="openTab('tabSync', this)">Links, PIN & Sync</button>
   </div>
@@ -779,6 +808,78 @@
         </thead>
         <tbody id="gallaHistoryBody"></tbody>
       </table>
+    </div>
+  </div>
+  <!-- 9C. FOOTWEAR MENU CARD / RATE CARD GENERATOR -->
+  <div id="tabMenuCard" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+      <div>
+        <h3 style="color:#b91c1c;">📖 Footwear Menu Card / Rate Catalog</h3>
+        <small style="color:#475569;">Hotel menu ki tarah apni pasand ke products chun kar A4 print / PDF banayein</small>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="toggleAllMenuItems(true)">Sab Select</button>
+        <button class="btn btn-outline btn-sm" onclick="toggleAllMenuItems(false)">Sab Unselect</button>
+        <button class="btn btn-green" onclick="printMenuCard()">🖨 Print / Save PDF</button>
+      </div>
+    </div>
+
+    <!-- ADJUSTMENT CONTROLS -->
+    <div class="pnl-card" style="margin-bottom:12px; background:#f8fafc;">
+      <div class="form-grid">
+        <div class="fg">
+          <label>Menu Heading</label>
+          <input type="text" id="mcTitle" value="DN FOOTWEAR & SPORTS" oninput="renderMenuCardPreview()">
+        </div>
+        <div class="fg">
+          <label>Sub-Title / Offer Line</label>
+          <input type="text" id="mcSubTitle" value="Latest Rate Card • Best Quality & Fixed Price" oninput="renderMenuCardPreview()">
+        </div>
+        <div class="fg">
+          <label>Category Filter</label>
+          <select id="mcCatFilter" onchange="renderMenuCardPreview()">
+            <option value="ALL">All Categories</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>1 Line me kitne Photo? (Columns)</label>
+          <select id="mcCols" onchange="renderMenuCardPreview()">
+            <option value="2">2 Items per row (Bada Photo)</option>
+            <option value="3" selected>3 Items per row (Best A4 Menu)</option>
+            <option value="4">4 Items per row (Compact)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Photo Height (px)</label>
+          <input type="range" id="mcImgH" min="100" max="260" value="150" oninput="renderMenuCardPreview()">
+        </div>
+        <div class="fg">
+          <label>Theme Color</label>
+          <select id="mcTheme" onchange="renderMenuCardPreview()">
+            <option value="#b91c1c">Festive Red & Gold</option>
+            <option value="#1e3a8a">Royal Blue</option>
+            <option value="#0f172a">Premium Black</option>
+            <option value="#15803d">Forest Green</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="margin-top:8px; display:flex; gap:14px; flex-wrap:wrap; font-size:13px; font-weight:700;">
+        <label><input type="checkbox" id="mcShowMrp" checked onchange="renderMenuCardPreview()"> MRP dikhayein</label>
+        <label><input type="checkbox" id="mcShowSizes" checked onchange="renderMenuCardPreview()"> Sizes dikhayein</label>
+        <label><input type="checkbox" id="mcOnlyInStock" checked onchange="renderMenuCardPreview()"> Sirf In-Stock items</label>
+      </div>
+    </div>
+
+    <!-- PRODUCT SELECTION CHECKLIST -->
+    <details style="margin-bottom:12px; background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px;">
+      <summary style="cursor:pointer; font-weight:700; color:#1e293b;">✅ Menu me kaunse products rakhne hain? (Click karke chunein)</summary>
+      <div id="mcChecklist" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:6px; margin-top:10px; max-height:200px; overflow:auto;"></div>
+    </details>
+
+    <!-- LIVE A4 MENU PREVIEW -->
+    <div style="background:#e2e8f0; padding:12px; border-radius:10px; overflow:auto;">
+      <div id="mcPreviewArea" style="max-width:210mm; margin:0 auto; background:#fff; box-shadow:0 4px 20px rgba(0,0,0,0.18); border-radius:6px; overflow:hidden;"></div>
     </div>
   </div>
   
@@ -2193,6 +2294,124 @@ function clearAllClearanceBadges() {
   refreshAll();
   alert(`${restored} products se Clearance badge hata diya gaya aur original rate restore ho gaye.`);
 }
+  // ===== FOOTWEAR MENU CARD / RATE CATALOG GENERATOR =====
+let menuCardExcludedIds = new Set();
+
+function initMenuCardTab() {
+  const catSel = document.getElementById('mcCatFilter');
+  if (!catSel) return;
+  const current = catSel.value || 'ALL';
+  const cats = [...new Set((db.products || []).map(p => p.cat).filter(Boolean))];
+  catSel.innerHTML = '<option value="ALL">All Categories</option>' +
+    cats.map(c => `<option value="${c}">${c}</option>`).join('');
+  if (cats.includes(current)) catSel.value = current;
+  renderMenuCardPreview();
+}
+
+function toggleMenuItem(pid, isChecked) {
+  if (isChecked) menuCardExcludedIds.delete(pid);
+  else menuCardExcludedIds.add(pid);
+  renderMenuCardPreview();
+}
+
+function toggleAllMenuItems(selectAll) {
+  if (selectAll) {
+    menuCardExcludedIds.clear();
+  } else {
+    (db.products || []).forEach(p => menuCardExcludedIds.add(p.id));
+  }
+  renderMenuCardPreview();
+}
+
+function renderMenuCardPreview() {
+  const preview = document.getElementById('mcPreviewArea');
+  const checklist = document.getElementById('mcChecklist');
+  if (!preview || !checklist) return;
+
+  const title = document.getElementById('mcTitle').value || 'DN FOOTWEAR & SPORTS';
+  const subTitle = document.getElementById('mcSubTitle').value || '';
+  const catFilter = document.getElementById('mcCatFilter').value || 'ALL';
+  const cols = Number(document.getElementById('mcCols').value) || 3;
+  const imgH = Number(document.getElementById('mcImgH').value) || 150;
+  const theme = document.getElementById('mcTheme').value || '#b91c1c';
+  const showMrp = document.getElementById('mcShowMrp').checked;
+  const showSizes = document.getElementById('mcShowSizes').checked;
+  const onlyInStock = document.getElementById('mcOnlyInStock').checked;
+
+  // Filter products
+  let list = (db.products || []).filter(p => {
+    if (catFilter !== 'ALL' && p.cat !== catFilter) return false;
+    if (onlyInStock) {
+      const qty = Object.values(p.sizes || {}).reduce((s, o) => s + (Number(o.qty) || 0), 0);
+      if (qty <= 0) return false;
+    }
+    return true;
+  });
+
+  // Render checklist
+  checklist.innerHTML = list.map(p => {
+    const checked = !menuCardExcludedIds.has(p.id);
+    return `<label style="display:flex; align-items:center; gap:6px; font-size:12px; background:#f8fafc; padding:5px 8px; border-radius:6px; border:1px solid #e2e8f0; cursor:pointer;">
+      <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleMenuItem('${p.id}', this.checked)">
+      <span><strong>${p.name}</strong> (₹${p.sell})</span>
+    </label>`;
+  }).join('') || '<small style="color:#64748b;">Koi product nahi mila.</small>';
+
+  // Selected products for menu
+  const selected = list.filter(p => !menuCardExcludedIds.has(p.id));
+
+  const cardsHtml = selected.map(p => {
+    const imgSrc = (p.media && p.media.find(m => m.type === 'image'))
+      ? p.media.find(m => m.type === 'image').src
+      : 'https://via.placeholder.com/200x150?text=No+Image';
+
+    const availSizes = Object.entries(p.sizes || {})
+      .filter(([, o]) => o.qty > 0)
+      .map(([sz]) => sz)
+      .join(', ');
+
+    const mrpHtml = (showMrp && p.mrp > p.sell)
+      ? `<span style="color:#64748b; text-decoration:line-through; font-size:12px; margin-right:5px;">₹${p.mrp}</span>`
+      : '';
+
+    return `<div class="menu-item-card">
+      <img src="${imgSrc}" style="height:${imgH}px;" alt="${p.name}">
+      <div style="padding:8px 6px;">
+        <div style="font-size:13px; font-weight:800; color:#0f172a; line-height:1.25; margin-bottom:4px;">${p.name}</div>
+        ${showSizes ? `<div style="font-size:11px; color:#475569; font-weight:600; margin-bottom:4px;">Size: ${availSizes || '-'}</div>` : ''}
+        <div style="background:#f8fafc; border-radius:6px; padding:4px; margin-top:4px;">
+          ${mrpHtml}<span style="color:${theme}; font-size:16px; font-weight:900;">₹${p.sell}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  preview.innerHTML = `
+    <div style="background:${theme}; color:#fff; text-align:center; padding:14px 10px; border-bottom:4px solid #fde047;">
+      <div style="font-size:24px; font-weight:900; letter-spacing:0.6px; color:#fde047;">${title}</div>
+      <div style="font-size:13px; font-weight:600; margin-top:3px;">${subTitle}</div>
+    </div>
+    <div class="menu-card-grid" style="grid-template-columns:repeat(${cols}, 1fr);">
+      ${cardsHtml || '<p style="grid-column:1/-1; text-align:center; color:#64748b; padding:30px;">Kripya upar list se kam se kam 1 product select karein.</p>'}
+    </div>
+    <div style="background:#f1f5f9; border-top:2px solid ${theme}; padding:8px 12px; text-align:center; font-size:12px; font-weight:700; color:#0f172a;">
+      📍 Near Bus Stand, Siriyari (Dist. Pali) &nbsp;|&nbsp; 📞 9636422794 &nbsp;|&nbsp; 💬 WhatsApp Order: 7733909765
+    </div>
+  `;
+}
+
+function printMenuCard() {
+  const html = document.getElementById('mcPreviewArea').innerHTML;
+  document.getElementById('printArea').innerHTML = `<div style="width:100%; max-width:210mm; margin:0 auto;">${html}</div>`;
+  setTimeout(() => window.print(), 250);
+}
+
+// Jab Menu Card tab khule to auto-load ho
+document.addEventListener('click', (e) => {
+  if (e.target && e.target.textContent && e.target.textContent.includes('Menu Card')) {
+    setTimeout(initMenuCardTab, 80);
+  }
+});
 </script>
 </body>
 </html>
