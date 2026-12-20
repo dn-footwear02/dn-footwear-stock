@@ -384,6 +384,7 @@
     <button class="admin-tab" onclick="openTab('tabUdhar', this)">Udhar Khata</button>
     <button class="admin-tab" onclick="openTab('tabSupplier', this)">Supplier Khata</button>
     <button class="admin-tab" onclick="openTab('tabExpense', this)">Daily Kharcha</button>
+    <button class="admin-tab" onclick="openTab('tabGalla', this)">🏦 Galla Balance</button>
     <button class="admin-tab" onclick="openTab('tabSlider', this)">Slider & Offer</button>
     <button class="admin-tab" onclick="openTab('tabSync', this)">Links, PIN & Sync</button>
   </div>
@@ -715,7 +716,55 @@
     </div>
     <div class="table-wrap"><table><thead><tr><th>Date</th><th>Detail</th><th>Amount</th><th>Action</th></tr></thead><tbody id="expenseList"></tbody></table></div>
   </div>
+  
+<!-- 9B. DAILY GALLA OPENING & CLOSING BALANCE -->
+  <div id="tabGalla" class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+      <div>
+        <h3 style="color:#166534;">🏦 Daily Galla (Opening & Closing Balance)</h3>
+        <small id="gallaDateLbl" style="color:#15803d; font-weight:700;"></small>
+      </div>
+      <button class="btn btn-wa btn-sm" onclick="sendDailyClosingWA()">📲 Send Day Summary</button>
+    </div>
 
+    <div class="pnl-card" style="border-left-color:#16a34a; background:linear-gradient(135deg,#f0fdf4 0%,#ecfdf5 100%);">
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="fg">
+          <label>Subah Opening Cash (₹)</label>
+          <input type="number" id="gallaOpenInp" placeholder="e.g. 2000">
+        </div>
+        <div class="fg" style="display:flex; align-items:flex-end;">
+          <button class="btn btn-primary" style="width:100%;" onclick="saveGallaOpening()">Save Opening</button>
+        </div>
+        <div class="fg">
+          <label>Shaam ko Ginne par Cash (Actual ₹)</label>
+          <input type="number" id="gallaCloseInp" placeholder="e.g. 5400" oninput="previewGallaDiff()">
+        </div>
+        <div class="fg" style="display:flex; align-items:flex-end;">
+          <button class="btn btn-green" style="width:100%;" onclick="saveGallaClosing()">🔒 Close Galla</button>
+        </div>
+      </div>
+
+      <div class="pnl-grid">
+        <div class="pnl-item"><small>Opening Cash</small><strong id="gallaOpenVal">₹0</strong></div>
+        <div class="pnl-item"><small>+ Aaj Cash Bikri</small><strong id="gallaCashSale" style="color:#15803d;">₹0</strong></div>
+        <div class="pnl-item"><small>- Aaj Kharcha</small><strong id="gallaExpVal" style="color:#dc2626;">₹0</strong></div>
+        <div class="pnl-item"><small>Expected Closing</small><strong id="gallaExpClose" style="color:#1d4ed8;">₹0</strong></div>
+        <div class="pnl-item"><small>Difference (Short/Excess)</small><strong id="gallaDiffVal">₹0</strong></div>
+      </div>
+    </div>
+
+    <h4 style="margin:14px 0 8px; color:#1e293b;">📅 Pichle 7 Din ka Galla Record</h4>
+    <div class="table-wrap" style="border-radius:10px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,0.05);">
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Opening</th><th>Cash Sale</th><th>Kharcha</th><th>Expected</th><th>Actual</th><th>Diff</th></tr>
+        </thead>
+        <tbody id="gallaHistoryBody"></tbody>
+      </table>
+    </div>
+  </div>
+  
   <!-- 10. SLIDER & OFFER STRIP -->
   <div id="tabSlider" class="panel">
     <h3>Scrolling Offer Strip Text (Customer View Top)</h3>
@@ -1561,6 +1610,7 @@ function refreshAll() {
   document.getElementById('stProfit').innerText = '₹' + profit;
   document.getElementById('stTodayExp').innerText = '₹' + todayExp;
   document.getElementById('stGalla').innerText = '₹' + (cash - todayExp);
+  renderGallaBox(cash, todayExp);
   document.getElementById('dashTodaySales').innerHTML = dashRows;
 
   document.getElementById('lowStockList').innerHTML = lowItems.length ? lowItems.map(x=>`<span class="low-stock-tag">${x}</span>`).join('') : '<span style="color:green;font-size:13px;">Sabhi sizes me accha stock available hai!</span>';
@@ -1831,6 +1881,129 @@ async function shareProductCard(pid) {
 
   // Fallback: Seedha WhatsApp Share kholein
   window.open(`https://wa.me/?text=${encodeURIComponent(textMsg)}`, '_blank');
+}
+  // ===== DAILY GALLA OPENING & CLOSING BALANCE =====
+let currentGallaExpected = 0;
+
+function ensureGallaDB() {
+  if (!db.galla) db.galla = {};
+}
+
+function getTodayGalla() {
+  ensureGallaDB();
+  const today = new Date().toISOString().split('T')[0];
+  if (!db.galla[today]) {
+    const prevDates = Object.keys(db.galla).filter(d => d < today).sort().reverse();
+    const lastClose = prevDates.length ? Number(db.galla[prevDates[0]].actual || db.galla[prevDates[0]].expected || 0) : 0;
+    return { date: today, opening: lastClose, cashSale: 0, expense: 0, expected: 0, actual: null, closed: false };
+  }
+  return db.galla[today];
+}
+
+function saveGallaOpening() {
+  ensureGallaDB();
+  const today = new Date().toISOString().split('T')[0];
+  const opening = Number(document.getElementById('gallaOpenInp').value) || 0;
+  const cur = db.galla[today] || { date: today, cashSale: 0, expense: 0, expected: 0, actual: null, closed: false };
+  cur.opening = opening;
+  db.galla[today] = cur;
+  saveDB();
+  alert(`Aaj ka Opening Cash ₹${opening} save ho gaya!`);
+}
+
+function previewGallaDiff() {
+  const inp = document.getElementById('gallaCloseInp').value;
+  const diffEl = document.getElementById('gallaDiffVal');
+  if (!diffEl) return;
+  if (inp === '') {
+    diffEl.innerText = '₹0';
+    diffEl.style.color = '#0f172a';
+    return;
+  }
+  const actual = Number(inp) || 0;
+  const diff = actual - currentGallaExpected;
+  if (diff === 0) {
+    diffEl.innerText = '₹0 (Match ✓)';
+    diffEl.style.color = '#16a34a';
+  } else if (diff > 0) {
+    diffEl.innerText = `+₹${diff} (Excess)`;
+    diffEl.style.color = '#2563eb';
+  } else {
+    diffEl.innerText = `-₹${Math.abs(diff)} (Short)`;
+    diffEl.style.color = '#dc2626';
+  }
+}
+
+function saveGallaClosing() {
+  ensureGallaDB();
+  const today = new Date().toISOString().split('T')[0];
+  const actualInp = document.getElementById('gallaCloseInp').value;
+  if (actualInp === '') return alert('Shaam ko ginna hua Actual Cash daalein');
+
+  const actual = Number(actualInp) || 0;
+  const cur = getTodayGalla();
+  const cashSale = Number(document.getElementById('gallaCashSale').innerText.replace(/[^\d.-]/g, '')) || 0;
+  const expense = Number(document.getElementById('gallaExpVal').innerText.replace(/[^\d.-]/g, '')) || 0;
+  const expected = cur.opening + cashSale - expense;
+
+  db.galla[today] = {
+    date: today,
+    opening: cur.opening,
+    cashSale,
+    expense,
+    expected,
+    actual,
+    diff: actual - expected,
+    closed: true
+  };
+  saveDB();
+  alert(`Galla closed! Expected: ₹${expected} | Actual: ₹${actual} | Diff: ₹${actual - expected}`);
+}
+
+function renderGallaBox(todayCash, todayExp) {
+  ensureGallaDB();
+  const today = new Date().toISOString().split('T')[0];
+  const cur = getTodayGalla();
+  const opening = Number(cur.opening) || 0;
+  currentGallaExpected = opening + todayCash - todayExp;
+
+  const lbl = document.getElementById('gallaDateLbl');
+  if (lbl) lbl.innerText = `Date: ${today} ${cur.closed ? '• Closed ✓' : '• Open'}`;
+
+  const openInp = document.getElementById('gallaOpenInp');
+  if (openInp && document.activeElement !== openInp) openInp.value = opening || '';
+
+  const closeInp = document.getElementById('gallaCloseInp');
+  if (closeInp && document.activeElement !== closeInp && cur.actual !== null) {
+    closeInp.value = cur.actual;
+  }
+
+  if (document.getElementById('gallaOpenVal')) document.getElementById('gallaOpenVal').innerText = '₹' + opening;
+  if (document.getElementById('gallaCashSale')) document.getElementById('gallaCashSale').innerText = '₹' + todayCash;
+  if (document.getElementById('gallaExpVal')) document.getElementById('gallaExpVal').innerText = '₹' + todayExp;
+  if (document.getElementById('gallaExpClose')) document.getElementById('gallaExpClose').innerText = '₹' + currentGallaExpected;
+  previewGallaDiff();
+
+  const tbody = document.getElementById('gallaHistoryBody');
+  if (tbody) {
+    const rows = Object.values(db.galla)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+      .slice(0, 7)
+      .map(g => {
+        const diff = (g.actual !== null && g.actual !== undefined) ? (g.actual - g.expected) : 0;
+        const dCol = diff === 0 ? '#16a34a' : (diff > 0 ? '#2563eb' : '#dc2626');
+        return `<tr>
+          <td>${g.date}</td>
+          <td>₹${g.opening}</td>
+          <td>₹${g.cashSale || 0}</td>
+          <td>₹${g.expense || 0}</td>
+          <td><strong>₹${g.expected || 0}</strong></td>
+          <td>${g.actual !== null && g.actual !== undefined ? '₹' + g.actual : '-'}</td>
+          <td style="color:${dCol};font-weight:700;">${g.closed ? (diff >= 0 ? '+₹' + diff : '-₹' + Math.abs(diff)) : 'Open'}</td>
+        </tr>`;
+      }).join('');
+    tbody.innerHTML = rows || '<tr><td colspan="7" style="text-align:center;color:#777;">Abhi koi closing record nahi hai.</td></tr>';
+  }
 }
 </script>
 </body>
