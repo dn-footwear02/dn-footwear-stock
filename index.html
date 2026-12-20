@@ -242,6 +242,7 @@
       <input type="text" id="globalSearch" placeholder="Shoes, Chappal, Sandal khojein..." oninput="renderCustomerCatalog()">
     </div>
     <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn" style="background:rgba(255,255,255,0.2); color:#fff; border:1px solid rgba(255,255,255,0.45); border-radius:20px; padding:7px 12px; font-weight:700;" onclick="openPriceKiosk()">🔍 Price Check</button>
       <button class="btn btn-wa" id="cartHeaderBtn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
       <div id="adminSwitchArea" class="hidden" style="display:flex; align-items:center; gap:6px;">
         <span id="syncStatus" class="sync-badge">Local</span>
@@ -822,6 +823,29 @@
   </div>
 </div>
 
+  <!-- QUICK PRICE CHECKER (KIOSK MODE) -->
+<div id="kioskModal" class="modal-bg hidden" style="z-index:3000;">
+  <div class="modal-box" style="max-width:460px; text-align:center; padding:20px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3 style="color:#1d4ed8;">🔍 Quick Price Checker</h3>
+      <button class="btn btn-red btn-sm" onclick="closePriceKiosk()">Band Karein ×</button>
+    </div>
+
+    <div style="display:flex; gap:6px; margin-bottom:10px;">
+      <input type="text" id="kioskManualCode" placeholder="Barcode ya Product ID likhein..." style="flex:1; padding:9px; border:1px solid #cbd5e1; border-radius:6px; font-size:14px;" onkeydown="if(event.key==='Enter') lookupKioskCode(this.value)">
+      <button class="btn btn-primary" onclick="lookupKioskCode(document.getElementById('kioskManualCode').value)">Check</button>
+    </div>
+
+    <div id="kioskScannerWrap" class="scanner-box" style="min-height:200px; margin-bottom:10px;"></div>
+
+    <div id="kioskResultBox" style="background:#f8fafc; border:2px solid #e2e8f0; border-radius:12px; padding:14px; min-height:110px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+      <p style="color:#64748b; font-size:13px;">📷 Box par lage Barcode ko camera ke samne rakhein</p>
+    </div>
+
+    <button class="btn btn-accent" style="width:100%; margin-top:10px;" onclick="restartKioskScanner()">🔄 Agla Barcode Scan Karein</button>
+  </div>
+</div>
+  
 <!-- PRINT AREA -->
 <div id="printArea"></div>
 
@@ -2004,6 +2028,95 @@ function renderGallaBox(todayCash, todayExp) {
       }).join('');
     tbody.innerHTML = rows || '<tr><td colspan="7" style="text-align:center;color:#777;">Abhi koi closing record nahi hai.</td></tr>';
   }
+}
+  // ===== QUICK PRICE CHECKER (KIOSK MODE) =====
+let kioskQrCode = null;
+
+function openPriceKiosk() {
+  stopScanner();
+  stopStockScanner();
+  document.getElementById('kioskModal').classList.remove('hidden');
+  document.getElementById('kioskManualCode').value = '';
+  document.getElementById('kioskResultBox').innerHTML =
+    '<p style="color:#64748b; font-size:13px;">📷 Box par lage Barcode ko camera ke samne rakhein</p>';
+  restartKioskScanner();
+}
+
+function closePriceKiosk() {
+  if (kioskQrCode) {
+    kioskQrCode.stop().catch(() => {});
+    kioskQrCode = null;
+  }
+  document.getElementById('kioskModal').classList.add('hidden');
+}
+
+function restartKioskScanner() {
+  if (kioskQrCode) {
+    kioskQrCode.stop().catch(() => {});
+    kioskQrCode = null;
+  }
+  const wrap = document.getElementById('kioskScannerWrap');
+  wrap.classList.remove('hidden');
+  kioskQrCode = new Html5Qrcode('kioskScannerWrap');
+  kioskQrCode.start(
+    { facingMode: 'environment' },
+    { fps: 10, qrbox: { width: 240, height: 150 } },
+    (code) => {
+      playBeep();
+      lookupKioskCode(code);
+      if (kioskQrCode) {
+        kioskQrCode.stop().catch(() => {});
+        kioskQrCode = null;
+      }
+    }
+  ).catch(() => {
+    document.getElementById('kioskResultBox').innerHTML =
+      '<p style="color:#dc2626; font-size:13px;">Camera start nahi hua — upar box me Barcode likh kar Check dabayein.</p>';
+  });
+}
+
+function lookupKioskCode(rawCode) {
+  const code = (rawCode || '').trim();
+  const resBox = document.getElementById('kioskResultBox');
+  if (!code) return;
+
+  const match = findProductByScannedCode(code);
+  if (!match) {
+    resBox.innerHTML = `<p style="color:#dc2626; font-weight:700;">❌ Yeh Barcode nahi mila: ${code}</p>`;
+    return;
+  }
+
+  const { p, sz } = match;
+  const imgSrc = (p.media && p.media.find(m => m.type === 'image'))
+    ? p.media.find(m => m.type === 'image').src
+    : 'https://via.placeholder.com/160?text=No+Image';
+
+  const rate = (p.sizes && p.sizes[sz] && p.sizes[sz].sell) ? p.sizes[sz].sell : p.sell;
+  const mrpHtml = p.mrp > rate
+    ? `<span style="color:#64748b; text-decoration:line-through; font-size:16px; margin-left:6px;">₹${p.mrp}</span>
+       <span style="background:#dcfce7; color:#15803d; padding:2px 8px; border-radius:6px; font-size:13px; font-weight:800; margin-left:6px;">${Math.round(((p.mrp - rate) / p.mrp) * 100)}% OFF</span>`
+    : '';
+
+  const availSizesHtml = Object.entries(p.sizes || {}).map(([sKey, sObj]) => {
+    const isMatch = sKey === sz;
+    if (sObj.qty > 0) {
+      return `<span style="display:inline-block; padding:4px 10px; margin:3px; border-radius:6px; font-weight:700; font-size:13px; border:2px solid ${isMatch ? '#1d4ed8' : '#cbd5e1'}; background:${isMatch ? '#dbeafe' : '#fff'}; color:${isMatch ? '#1e3a8a' : '#0f172a'};">${sKey} (${sObj.qty})</span>`;
+    }
+    return `<span style="display:inline-block; padding:4px 10px; margin:3px; border-radius:6px; font-size:13px; border:1px solid #e2e8f0; color:#94a3b8; text-decoration:line-through;">${sKey}</span>`;
+  }).join('');
+
+  resBox.innerHTML = `
+    <img src="${imgSrc}" style="width:150px; height:120px; object-fit:contain; border-radius:8px; background:#fff; border:1px solid #e2e8f0; margin-bottom:8px;">
+    <div style="font-size:18px; font-weight:800; color:#0f172a;">${p.name}</div>
+    <div style="font-size:12px; color:#64748b; margin-bottom:6px;">${p.cat} • Scanned Size: <strong>${sz}</strong></div>
+    <div style="display:flex; align-items:center; justify-content:center; flex-wrap:wrap; margin-bottom:8px;">
+      <span style="font-size:30px; font-weight:900; color:#16a34a;">₹${rate}</span>${mrpHtml}
+    </div>
+    <div style="width:100%; border-top:1px solid #e2e8f0; padding-top:8px;">
+      <small style="display:block; font-weight:700; color:#475569; margin-bottom:4px;">Available Sizes (Stock Qty):</small>
+      <div>${availSizesHtml || '<span style="color:#dc2626;">Out of Stock</span>'}</div>
+    </div>
+  `;
 }
 </script>
 </body>
