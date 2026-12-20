@@ -236,6 +236,7 @@
       <div id="adminSwitchArea" class="hidden" style="display:flex; align-items:center; gap:6px;">
         <span id="syncStatus" class="sync-badge">Local</span>
         <button class="btn btn-accent" id="toggleModeBtn" onclick="toggleViewMode()">Customer View</button>
+        <button class="btn btn-wa" onclick="sendDailyClosingWA()">📲 Send Day Summary</button>
       </div>
     </div>
   </div>
@@ -1635,6 +1636,72 @@ function renderHeldBills() {
       <button class="btn btn-red btn-sm" onclick="deleteHeldBill('${hb.id}')">×</button>
     </div>
   `).join('');
+}
+  // ===== WHATSAPP DAILY CLOSING REPORT & LOW STOCK ALERT =====
+function sendDailyClosingWA() {
+  const today = new Date().toISOString().split('T')[0];
+  const todaySales = db.sales.filter(s => s.date === today);
+
+  let cash = 0, upi = 0, udhar = 0, profit = 0, billCount = todaySales.length;
+  todaySales.forEach(s => {
+    const t = getSaleTotal(s);
+    if (s.mode === 'Split') {
+      cash += (Number(s.cashAmt) || 0);
+      upi += (Number(s.upiAmt) || 0);
+    } else if (s.mode === 'Cash') {
+      cash += t;
+    } else if (s.mode === 'UPI') {
+      upi += t;
+    } else {
+      udhar += t;
+    }
+    getSaleItems(s).forEach(it => {
+      profit += it.qty * (it.price - (it.cost || 0));
+    });
+  });
+
+  const todayExp = db.expenses
+    .filter(e => e.date === today)
+    .reduce((sum, e) => sum + (Number(e.amt) || 0), 0);
+  const totalSale = cash + upi + udhar;
+  const gallaCash = cash - todayExp;
+
+  // Low stock alert (0 ya 1 piece bache hue sizes)
+  const lowItems = [];
+  db.products.forEach(p => {
+    Object.entries(p.sizes || {}).forEach(([sz, obj]) => {
+      if (Number(obj.qty) <= 1) lowItems.push(`${p.name} (Sz ${sz}: ${obj.qty})`);
+    });
+  });
+
+  const lowTxt = lowItems.length
+    ? lowItems.slice(0, 10).map(x => `• ${x}`).join('%0A') + (lowItems.length > 10 ? `%0A...aur ${lowItems.length - 10} items` : '')
+    : 'Sabhi sizes me accha stock hai ✅';
+
+  const msg =
+    `*DN FOOTWEAR & SPORTS — DAILY CLOSING REPORT*%0A` +
+    `📅 Date: ${today}%0A` +
+    `🧾 Total Bills: ${billCount}%0A` +
+    `----------------------------%0A` +
+    `💵 Cash Bikri: ₹${cash}%0A` +
+    `📱 UPI Bikri: ₹${upi}%0A` +
+    `📝 Udhar Bikri: ₹${udhar}%0A` +
+    `🛍️ *Kul Bikri: ₹${totalSale}*%0A` +
+    `----------------------------%0A` +
+    `💸 Aaj ka Kharcha: ₹${todayExp}%0A` +
+    `🏦 *Galle me Cash: ₹${gallaCash}*%0A` +
+    `📈 *Aaj ka Profit: ₹${profit}*%0A` +
+    `----------------------------%0A` +
+    `⚠️ *Low Stock Alert (${lowItems.length}):*%0A${lowTxt}`;
+
+  // Default partner/owner number (aap chahein to badal sakte hain)
+  const defaultMob = '919636422794';
+  const inputMob = prompt('Kis WhatsApp number par Report bhejni hai? (10 digit):', defaultMob.replace(/^91/, ''));
+  if (!inputMob) return;
+  let cleanMob = inputMob.replace(/\D/g, '');
+  if (cleanMob.length === 10) cleanMob = '91' + cleanMob;
+
+  window.open(`https://wa.me/${cleanMob}?text=${msg}`, '_blank');
 }
 </script>
 </body>
