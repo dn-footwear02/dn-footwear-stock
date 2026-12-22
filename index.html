@@ -1039,10 +1039,14 @@ function markPendingSync(val) {
 }
 
 function saveDB() {
-  localStorage.setItem(DB_KEY, JSON.stringify(db));
-  markPendingSync(true); // Change ko offline queue me mark karein
-  refreshAll();
-  pushToGoogleSheet();
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+    markPendingSync(true);
+    refreshAll();
+    pushToGoogleSheet();
+  } catch (err) {
+    alert('Storage full ho gaya hai! Kripya purane heavy videos/photos delete karein ya JSON backup lekar clear karein.');
+  }
 }
 
 async function pushToGoogleSheet() {
@@ -1382,7 +1386,45 @@ function copyProduct(id) {
   window.scrollTo(0, 0);
 }
 
-async function handleProdMediaUpload(e) { for (const file of e.target.files) { tempProdMedia.push({ type: file.type.startsWith('video')?'video':'image', src: await readFileBase64(file) }); } e.target.value=''; renderProdMediaPreview(); }
+function compressImageFile(file, maxSize = 650, quality = 0.7) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxSize || h > maxSize) {
+          if (w > h) { h = Math.round(h * (maxSize / w)); w = maxSize; }
+          else { w = Math.round(w * (maxSize / h)); h = maxSize; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleProdMediaUpload(e) {
+  for (const file of e.target.files) {
+    if (file.type.startsWith('video')) {
+      if (file.size > 1.5 * 1024 * 1024) {
+        alert('Video 1.5 MB se chhota rakhein, warna storage full ho jayega.');
+        continue;
+      }
+      tempProdMedia.push({ type: 'video', src: await readFileBase64(file) });
+    } else {
+      const compressed = await compressImageFile(file, 650, 0.7);
+      tempProdMedia.push({ type: 'image', src: compressed });
+    }
+  }
+  e.target.value = '';
+  renderProdMediaPreview();
+}
 function moveProdMedia(idx, dir) { const ni = idx + dir; if (ni < 0 || ni >= tempProdMedia.length) return; [tempProdMedia[idx], tempProdMedia[ni]] = [tempProdMedia[ni], tempProdMedia[idx]]; renderProdMediaPreview(); }
 function renderProdMediaPreview() { document.getElementById('pMediaPreview').innerHTML = tempProdMedia.map((m, i) => `<div class="media-thumb">${m.type==='video'?`<video src="${m.src}"></video>`:`<img src="${m.src}">`}<div class="media-thumb-btns"><button class="btn btn-sm" type="button" onclick="moveProdMedia(${i},-1)">◀</button><button class="btn btn-red btn-sm" type="button" onclick="tempProdMedia.splice(${i},1);renderProdMediaPreview();">×</button><button class="btn btn-sm" type="button" onclick="moveProdMedia(${i},1)">▶</button></div></div>`).join(''); }
 function saveProduct() {
