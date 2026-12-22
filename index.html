@@ -532,6 +532,18 @@
     </div>
 
     <div class="media-preview-list" id="pMediaPreview"></div>
+    <!-- COLOR VARIANTS (FLIPKART / AMAZON STYLE) -->
+<div style="margin-top:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:8px; padding:10px;">
+  <strong>🎨 Colors Add Karein (Flipkart / Amazon Style)</strong>
+  <p style="font-size:11px; color:#64748b; margin-top:2px;">Ek hi item ke alag-alag colour aur unki photo yahan jodein. Customer colour par click karega to wahi photo dikhegi.</p>
+  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center;">
+    <input type="text" id="cvName" placeholder="Color Name (e.g. Black, Red)" style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:6px; font-size:12px; flex:1; min-width:140px;">
+    <input type="color" id="cvHex" value="#111111" title="Color Code Chunein" style="width:40px; height:32px; border:none; cursor:pointer;">
+    <input type="file" id="cvImgInput" accept="image/*" style="font-size:11px;">
+    <button type="button" class="btn btn-primary btn-sm" onclick="addColorVariant()">+ Color Jodein</button>
+  </div>
+  <div id="colorVariantsPreview" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;"></div>
+</div>
 
     <div style="margin-top:12px;">
       <strong>Size-wise Stock, Rate & Company/Manual Barcode Box</strong>
@@ -1024,6 +1036,40 @@ let currentMode = 'customer';
 let activeCat = 'All';
 let currentSlideIdx = 0;
 let tempProdMedia = [];
+  let tempColors = [];
+const selectedColorMap = {};
+
+async function addColorVariant() {
+  const name = document.getElementById('cvName').value.trim();
+  const hex = document.getElementById('cvHex').value || '#111111';
+  const fileInp = document.getElementById('cvImgInput');
+  if (!name) return alert('Color ka naam likhein (jaise Black, White, Red)');
+  let imgSrc = '';
+  if (fileInp.files && fileInp.files[0]) {
+    if (typeof compressImageFile === 'function') {
+      imgSrc = await compressImageFile(fileInp.files[0], 650, 0.7);
+    } else {
+      imgSrc = await readFileBase64(fileInp.files[0]);
+    }
+  }
+  tempColors.push({ name, hex, img: imgSrc });
+  document.getElementById('cvName').value = '';
+  fileInp.value = '';
+  renderColorVariantsPreview();
+}
+
+function renderColorVariantsPreview() {
+  const box = document.getElementById('colorVariantsPreview');
+  if (!box) return;
+  box.innerHTML = tempColors.map((c, i) => `
+    <div style="display:flex; align-items:center; gap:6px; background:#fff; border:1px solid #cbd5e1; border-radius:20px; padding:4px 8px; font-size:12px;">
+      <span style="width:14px; height:14px; border-radius:50%; background:${c.hex}; border:1px solid #94a3b8; display:inline-block;"></span>
+      ${c.img ? `<img src="${c.img}" style="width:24px; height:24px; object-fit:cover; border-radius:4px;">` : ''}
+      <strong>${c.name}</strong>
+      <button type="button" style="border:none; background:none; color:red; font-weight:700; cursor:pointer;" onclick="tempColors.splice(${i},1); renderColorVariantsPreview();">×</button>
+    </div>
+  `).join('');
+}
 let tempSizes = {};
 let bcQueue = [];
 let html5QrCode = null;
@@ -1256,6 +1302,10 @@ function moveSlide(dir) { if (!db.slides.length) return; currentSlideIdx = (curr
 function filterCat(cat, el) { activeCat = cat; document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active')); el.classList.add('active'); renderCustomerCatalog(); }
 function slideCardMedia(pid, dir, len) { mediaIdxMap[pid] = ((mediaIdxMap[pid] || 0) + dir + len) % len; renderCustomerCatalog(); }
 function selectCardSize(pid, sz) { selectedSizeMap[pid] = sz; renderCustomerCatalog(); }
+  function selectCardColor(pid, colorName) {
+  selectedColorMap[pid] = colorName;
+  renderCustomerCatalog();
+}
 function askSizeOnWhatsApp(name, sz) {
   const msg = `Namaste DN Footwear & Sports,%0AMujhe *${encodeURIComponent(name)}* me *Size ${encodeURIComponent(sz)}* chahiye. Abhi out of stock dikha raha hai — kab tak available hoga?`;
   window.open(`https://wa.me/${WA_ORDER_NUMBER}?text=${msg}`, '_blank');
@@ -1306,12 +1356,17 @@ function renderCustomerCatalog() {
   document.getElementById('customerGrid').innerHTML = list.map(p => {
     const media = p.media && p.media.length ? p.media : [{ type:'image', src:'https://via.placeholder.com/300?text=No+Image' }];
     const idx = (mediaIdxMap[p.id] || 0) % media.length; const m = media[idx];
+    const pColors = p.colors || [];
+if (pColors.length && !selectedColorMap[p.id]) selectedColorMap[p.id] = pColors[0].name;
+const activeColorObj = pColors.find(c => c.name === selectedColorMap[p.id]);
+const displayMedia = (activeColorObj && activeColorObj.img) ? { type: 'image', src: activeColorObj.img } : m;
+const colorSwatchesHtml = pColors.length ? `<div style="display:flex; gap:6px; align-items:center; margin:4px 0; flex-wrap:wrap;">${pColors.map(c => `<button type="button" title="${c.name}" onclick="selectCardColor('${p.id}','${c.name.replace(/'/g,"\\'")}')" style="width:20px; height:20px; border-radius:50%; background:${c.hex}; cursor:pointer; border:${selectedColorMap[p.id]===c.name ? '2.5px solid #2563eb' : '1px solid #cbd5e1'}; box-shadow:${selectedColorMap[p.id]===c.name ? '0 0 0 2px #bfdbfe' : 'none'};"></button>`).join('')}<small style="font-size:11px; color:#475569; font-weight:600;">${selectedColorMap[p.id]}</small></div>` : '';
     const avail = Object.entries(p.sizes || {}).filter(([sz, obj]) => obj.qty > 0);
     if (!selectedSizeMap[p.id] && avail.length > 0) selectedSizeMap[p.id] = avail[0][0];
     const sizesHtml = Object.entries(p.sizes || {}).map(([sz, obj]) => obj.qty > 0 ? `<span class="sz-badge clickable ${selectedSizeMap[p.id]===sz?'selected':''}" onclick="selectCardSize('${p.id}','${sz}')">${sz}</span>` : `<span class="sz-badge out" title="Click to ask availability" onclick="askSizeOnWhatsApp('${p.name.replace(/'/g,"\\'")}','${sz}')">${sz}</span>`).join('');
     const displayRate = (selectedSizeMap[p.id] && p.sizes[selectedSizeMap[p.id]] && p.sizes[selectedSizeMap[p.id]].sell) ? p.sizes[selectedSizeMap[p.id]].sell : p.sell;
     const badgeHtml = p.badge ? `<span class="p-badge b-${p.badge}">${p.badge==='HOT'?'🔥 HOT DEAL':p.badge}</span>` : '';
-    return `<div class="p-card">${badgeHtml}<button class="p-share-btn" title="Share karein" onclick="shareProductCard('${p.id}')">📤</button><div class="p-media">${m.type==='video'?`<video src="${m.src}" controls muted></video>`:`<img src="${m.src}">`}${media.length>1?`<button class="m-nav m-prev" onclick="slideCardMedia('${p.id}',-1,${media.length})">❮</button><button class="m-nav m-next" onclick="slideCardMedia('${p.id}',1,${media.length})">❯</button>`:''}</div><div class="p-info"><div class="p-cat">${p.cat}</div><div class="p-name">${p.name}</div><div class="p-price"><span class="p-sell">₹${displayRate}</span>${p.mrp>displayRate?`<span class="p-mrp">₹${p.mrp}</span><span class="p-off">${Math.round(((p.mrp-displayRate)/p.mrp)*100)}% off</span>`:''}</div><div class="sizes-row">${sizesHtml}</div>${avail.length?`<div class="card-actions"><button style="color:#fff;" onclick="addToCart('${p.id}')">+ Cart</button><button style="color:#fff;" onclick="orderOnWhatsApp('${p.id}')">💬 Order</button></div>`:`<button class="btn-wa" style="width:100%;margin-top:8px;padding:7px;border:none;border-radius:8px;background:#f59e0b;color:#fff;font-weight:700;cursor:pointer;" onclick="askSizeOnWhatsApp('${p.name.replace(/'/g,"\\'")}','Any')">🔔 Notify / Size Puchhein</button>`}</div></div>`;
+    return `<div class="p-card">${badgeHtml}<button class="p-share-btn" title="Share karein" onclick="shareProductCard('${p.id}')">📤</button><div class="p-media">${m.type==='video'?`<video src="${m.src}" controls muted></video>`:`<img src="${displayMedia.src}">`}${media.length>1?`<button class="m-nav m-prev" onclick="slideCardMedia('${p.id}',-1,${media.length})">❮</button><button class="m-nav m-next" onclick="slideCardMedia('${p.id}',1,${media.length})">❯</button>`:''}</div><div class="p-info"><div class="p-cat">${p.cat}</div><div class="p-name">${p.name}</div><div class="p-price"><span class="p-sell">₹${displayRate}</span>${p.mrp>displayRate?`<span class="p-mrp">₹${p.mrp}</span><span class="p-off">${Math.round(((p.mrp-displayRate)/p.mrp)*100)}% off</span>`:''}</div>${colorSwatchesHtml}<div class="sizes-row">${sizesHtml}</div>${avail.length?`<div class="card-actions"><button style="color:#fff;" onclick="addToCart('${p.id}')">+ Cart</button><button style="color:#fff;" onclick="orderOnWhatsApp('${p.id}')">💬 Order</button></div>`:`<button class="btn-wa" style="width:100%;margin-top:8px;padding:7px;border:none;border-radius:8px;background:#f59e0b;color:#fff;font-weight:700;cursor:pointer;" onclick="askSizeOnWhatsApp('${p.name.replace(/'/g,"\\'")}','Any')">🔔 Notify / Size Puchhein</button>`}</div></div>`;
   }).join('');
 }
 
@@ -1454,7 +1509,7 @@ function renderProdMediaPreview() { document.getElementById('pMediaPreview').inn
 function saveProduct() {
   const name = document.getElementById('pName').value.trim(); if (!name) return alert('Product name likhein');
   const id = document.getElementById('editProdId').value || 'P' + Date.now().toString().slice(-4);
-  const obj = { id, name, cat: document.getElementById('pCat').value, badge: document.getElementById('pBadge').value, cost: Number(document.getElementById('pCost').value)||0, mrp: Number(document.getElementById('pMrp').value)||0, sell: Number(document.getElementById('pSell').value)||0, media: tempProdMedia, sizes: tempSizes };
+  const obj = { id, name, cat: document.getElementById('pCat').value, badge: document.getElementById('pBadge').value, cost: Number(document.getElementById('pCost').value)||0, mrp: Number(document.getElementById('pMrp').value)||0, sell: Number(document.getElementById('pSell').value)||0, media: tempProdMedia, colors: tempColors, sizes: tempSizes };
   const idx = db.products.findIndex(p => p.id === id); if (idx >= 0) db.products[idx] = obj; else db.products.push(obj);
   resetProductForm(); saveDB();
 }
@@ -1462,10 +1517,12 @@ function editProduct(id) {
   const p = db.products.find(x => x.id === id); if (!p) return;
   document.getElementById('editProdId').value=p.id; document.getElementById('pName').value=p.name; document.getElementById('pCat').value=p.cat; document.getElementById('pBadge').value=p.badge||'';
   document.getElementById('pCost').value=p.cost; document.getElementById('pMrp').value=p.mrp; document.getElementById('pSell').value=p.sell;
-  tempProdMedia = JSON.parse(JSON.stringify(p.media||[])); renderProdMediaPreview(); buildSizeInputs(p.sizes); window.scrollTo(0,0);
+  tempProdMedia = JSON.parse(JSON.stringify(p.media||[])); renderProdMediaPreview(); buildSizeInputs(p.sizes); window.scrollTo(0,0); tempColors = JSON.parse(JSON.stringify(p.colors || []));
+renderColorVariantsPreview();
 }
 function deleteProduct(id) { if (!confirm('Delete karein?')) return; db.products = db.products.filter(p => p.id !== id); saveDB(); }
-function resetProductForm() { document.getElementById('editProdId').value=''; document.getElementById('pName').value=''; document.getElementById('pBadge').value=''; document.getElementById('pCost').value=0; document.getElementById('pMrp').value=0; document.getElementById('pSell').value=0; tempProdMedia=[]; renderProdMediaPreview(); buildSizeInputs(); }
+function resetProductForm() { document.getElementById('editProdId').value=''; document.getElementById('pName').value=''; document.getElementById('pBadge').value=''; document.getElementById('pCost').value=0; document.getElementById('pMrp').value=0; document.getElementById('pSell').value=0; tempProdMedia=[]; renderProdMediaPreview(); buildSizeInputs(); tempColors = [];
+renderColorVariantsPreview(); }
 let adminStockViewMode = localStorage.getItem('DN_ADMIN_STOCK_VIEW') || 'table';
 
 function setAdminStockView(mode) {
