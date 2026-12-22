@@ -557,6 +557,19 @@
   </div>
 </div>
 
+<!-- ADMIN SEARCH & CATEGORY FILTER -->
+<div class="filter-bar" style="margin: 0 0 12px 0;">
+  <input type="text" id="adminStockSearch" placeholder="Product naam ya ID se khojein..." oninput="renderAdminStock()" style="flex:1; min-width:180px;">
+  <select id="adminStockCat" onchange="renderAdminStock()">
+    <option value="All">Sabhi Categories</option>
+    <option>Mens Shoes</option><option>Mens Chappal</option><option>Mens Sandal</option>
+    <option>Ladies Shoes</option><option>Ladies Chappal</option><option>Ladies Sandal</option>
+    <option>Kids Shoes</option><option>Kids Chappal</option><option>Kids Sandal</option>
+    <option>Other</option>
+  </select>
+  <button class="btn btn-outline btn-sm" onclick="document.getElementById('adminStockSearch').value=''; document.getElementById('adminStockCat').value='All'; renderAdminStock();">Reset</button>
+  <span id="adminStockCount" style="font-size:12px; font-weight:700; color:#1e3a8a; margin-left:auto;"></span>
+</div>
 <!-- TABLE VIEW -->
 <div class="table-wrap" id="adminStockTableWrap">
   <table>
@@ -1467,22 +1480,36 @@ function renderAdminStock() {
   const btnT = document.getElementById('btnViewTable');
   const btnG = document.getElementById('btnViewGrid');
 
+  // View Toggle Logic
   if (tblWrap && gridWrap) {
     if (adminStockViewMode === 'grid') {
       tblWrap.classList.add('hidden');
       gridWrap.classList.remove('hidden');
-      if (btnG) { btnG.className = 'btn btn-primary btn-sm'; }
-      if (btnT) { btnT.className = 'btn btn-outline btn-sm'; }
+      if (btnG) btnG.className = 'btn btn-primary btn-sm';
+      if (btnT) btnT.className = 'btn btn-outline btn-sm';
     } else {
       tblWrap.classList.remove('hidden');
       gridWrap.classList.add('hidden');
-      if (btnT) { btnT.className = 'btn btn-primary btn-sm'; }
-      if (btnG) { btnG.className = 'btn btn-outline btn-sm'; }
+      if (btnT) btnT.className = 'btn btn-primary btn-sm';
+      if (btnG) btnG.className = 'btn btn-outline btn-sm';
     }
   }
 
+  // Search & Category Filter Logic
+  const q = (document.getElementById('adminStockSearch')?.value || '').toLowerCase().trim();
+  const cat = document.getElementById('adminStockCat')?.value || 'All';
+
+  const filteredList = (db.products || []).filter(p => {
+    if (cat !== 'All' && p.cat !== cat) return false;
+    if (q && !p.name.toLowerCase().includes(q) && !(p.id || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  const countEl = document.getElementById('adminStockCount');
+  if (countEl) countEl.innerText = `Showing: ${filteredList.length} / ${(db.products || []).length}`;
+
   // 1. Table View Render
-  document.getElementById('adminStockList').innerHTML = db.products.map(p => {
+  document.getElementById('adminStockList').innerHTML = filteredList.length ? filteredList.map(p => {
     const thumb = (p.media && p.media[0]) ? p.media[0].src : 'https://via.placeholder.com/50';
     const szStr = Object.entries(p.sizes || {}).map(([k, v]) =>
       `<span class="q-sz-pill" title="${v.barcode ? 'Barcode: ' + v.barcode : 'No barcode'}"><strong>${k}</strong>: <button class="q-sz-btn minus" onclick="quickStockChange('${p.id}','${k}',-1)">-</button> <span>${v.qty}</span> <button class="q-sz-btn" onclick="quickStockChange('${p.id}','${k}',1)">+</button>${v.barcode ? ' 🏷' : ''}</span>`
@@ -1498,11 +1525,11 @@ function renderAdminStock() {
         <button class="btn btn-red btn-sm" onclick="deleteProduct('${p.id}')">Del</button>
       </td>
     </tr>`;
-  }).join('');
+  }).join('') : '<tr><td colspan="5" style="text-align:center;color:#64748b;padding:16px;">Koi product nahi mila.</td></tr>';
 
-  // 2. Grid (Card) View Render - Customer View jaisa
+  // 2. Grid (Card) View Render
   if (gridWrap) {
-    gridWrap.innerHTML = db.products.map(p => {
+    gridWrap.innerHTML = filteredList.length ? filteredList.map(p => {
       const media = (p.media && p.media.length) ? p.media : [{ type: 'image', src: 'https://via.placeholder.com/300?text=No+Image' }];
       const m = media[0];
       const badgeHtml = p.badge ? `<span class="p-badge b-${p.badge}">${p.badge === 'HOT' ? '🔥 HOT DEAL' : p.badge}</span>` : '';
@@ -1533,7 +1560,7 @@ function renderAdminStock() {
           </div>
         </div>
       </div>`;
-    }).join('');
+    }).join('') : '<p style="grid-column:1/-1; text-align:center; color:#64748b; padding:24px;">Koi product nahi mila.</p>';
   }
 }
 // ================= MULTI-ITEM BILLING + UPI QR =================
