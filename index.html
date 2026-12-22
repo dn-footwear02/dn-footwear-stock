@@ -1044,31 +1044,73 @@ async function addColorVariant() {
   const hex = document.getElementById('cvHex').value || '#111111';
   const fileInp = document.getElementById('cvImgInput');
   if (!name) return alert('Color ka naam likhein (jaise Black, White, Red)');
+
   let imgSrc = '';
   if (fileInp.files && fileInp.files[0]) {
-    if (typeof compressImageFile === 'function') {
-      imgSrc = await compressImageFile(fileInp.files[0], 650, 0.7);
-    } else {
-      imgSrc = await readFileBase64(fileInp.files[0]);
-    }
+    imgSrc = (typeof compressImageFile === 'function')
+      ? await compressImageFile(fileInp.files[0], 650, 0.7)
+      : await readFileBase64(fileInp.files[0]);
   }
-  tempColors.push({ name, hex, img: imgSrc });
+
+  // Current category ke sizes automatically is color ke andar clone honge
+  const cat = document.getElementById('pCat').value;
+  const defSell = Number(document.getElementById('pSell').value) || 0;
+  const colorSizes = {};
+  getCatSizes(cat).forEach(s => colorSizes[s] = { qty: 0, sell: defSell, barcode: '' });
+
+  tempColors.push({ name, hex, img: imgSrc, sizes: colorSizes });
   document.getElementById('cvName').value = '';
   fileInp.value = '';
+  renderColorVariantsPreview();
+}
+
+function updateColorSizeQty(colorIdx, sz, val) {
+  if (!tempColors[colorIdx]) return;
+  if (!tempColors[colorIdx].sizes) tempColors[colorIdx].sizes = {};
+  if (!tempColors[colorIdx].sizes[sz]) tempColors[colorIdx].sizes[sz] = { qty: 0, sell: Number(document.getElementById('pSell').value) || 0, barcode: '' };
+  tempColors[colorIdx].sizes[sz].qty = Math.max(0, Number(val) || 0);
+}
+
+function addManualSizeToColor(colorIdx) {
+  const sz = prompt('Naya Size likhein (e.g. 13, Free, XL):');
+  if (!sz || !sz.trim()) return;
+  const key = sz.trim();
+  if (!tempColors[colorIdx].sizes) tempColors[colorIdx].sizes = {};
+  tempColors[colorIdx].sizes[key] = { qty: 1, sell: Number(document.getElementById('pSell').value) || 0, barcode: '' };
   renderColorVariantsPreview();
 }
 
 function renderColorVariantsPreview() {
   const box = document.getElementById('colorVariantsPreview');
   if (!box) return;
-  box.innerHTML = tempColors.map((c, i) => `
-    <div style="display:flex; align-items:center; gap:6px; background:#fff; border:1px solid #cbd5e1; border-radius:20px; padding:4px 8px; font-size:12px;">
-      <span style="width:14px; height:14px; border-radius:50%; background:${c.hex}; border:1px solid #94a3b8; display:inline-block;"></span>
-      ${c.img ? `<img src="${c.img}" style="width:24px; height:24px; object-fit:cover; border-radius:4px;">` : ''}
-      <strong>${c.name}</strong>
-      <button type="button" style="border:none; background:none; color:red; font-weight:700; cursor:pointer;" onclick="tempColors.splice(${i},1); renderColorVariantsPreview();">×</button>
-    </div>
-  `).join('');
+  if (!tempColors.length) { box.innerHTML = ''; return; }
+
+  box.innerHTML = tempColors.map((c, i) => {
+    const sizes = c.sizes || {};
+    const sizeInputs = Object.entries(sizes).map(([sz, obj]) => `
+      <label style="display:flex; flex-direction:column; align-items:center; background:#f1f5f9; border:1px solid #cbd5e1; border-radius:6px; padding:3px 6px; font-size:11px;">
+        <strong>${sz}</strong>
+        <input type="number" min="0" value="${obj.qty || 0}" onchange="updateColorSizeQty(${i}, '${sz}', this.value)" style="width:44px; text-align:center; padding:2px; border:1px solid #94a3b8; border-radius:4px; margin-top:2px;">
+      </label>
+    `).join('');
+
+    return `
+      <div style="width:100%; background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:8px; margin-top:6px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span style="width:16px; height:16px; border-radius:50%; background:${c.hex}; border:1px solid #94a3b8; display:inline-block;"></span>
+            ${c.img ? `<img src="${c.img}" style="width:28px; height:28px; object-fit:cover; border-radius:4px;">` : ''}
+            <strong>${c.name}</strong>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="btn btn-outline btn-sm" onclick="addManualSizeToColor(${i})">+ Size</button>
+            <button type="button" class="btn btn-red btn-sm" onclick="tempColors.splice(${i},1); renderColorVariantsPreview();">Del</button>
+          </div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">${sizeInputs}</div>
+      </div>
+    `;
+  }).join('');
 }
 let tempSizes = {};
 let bcQueue = [];
@@ -1360,11 +1402,23 @@ function renderCustomerCatalog() {
 if (pColors.length && !selectedColorMap[p.id]) selectedColorMap[p.id] = pColors[0].name;
 const activeColorObj = pColors.find(c => c.name === selectedColorMap[p.id]);
 const displayMedia = (activeColorObj && activeColorObj.img) ? { type: 'image', src: activeColorObj.img } : m;
-const colorSwatchesHtml = pColors.length ? `<div style="display:flex; gap:6px; align-items:center; margin:4px 0; flex-wrap:wrap;">${pColors.map(c => `<button type="button" title="${c.name}" onclick="selectCardColor('${p.id}','${c.name.replace(/'/g,"\\'")}')" style="width:20px; height:20px; border-radius:50%; background:${c.hex}; cursor:pointer; border:${selectedColorMap[p.id]===c.name ? '2.5px solid #2563eb' : '1px solid #cbd5e1'}; box-shadow:${selectedColorMap[p.id]===c.name ? '0 0 0 2px #bfdbfe' : 'none'};"></button>`).join('')}<small style="font-size:11px; color:#475569; font-weight:600;">${selectedColorMap[p.id]}</small></div>` : '';
-    const avail = Object.entries(p.sizes || {}).filter(([sz, obj]) => obj.qty > 0);
-    if (!selectedSizeMap[p.id] && avail.length > 0) selectedSizeMap[p.id] = avail[0][0];
-    const sizesHtml = Object.entries(p.sizes || {}).map(([sz, obj]) => obj.qty > 0 ? `<span class="sz-badge clickable ${selectedSizeMap[p.id]===sz?'selected':''}" onclick="selectCardSize('${p.id}','${sz}')">${sz}</span>` : `<span class="sz-badge out" title="Click to ask availability" onclick="askSizeOnWhatsApp('${p.name.replace(/'/g,"\\'")}','${sz}')">${sz}</span>`).join('');
-    const displayRate = (selectedSizeMap[p.id] && p.sizes[selectedSizeMap[p.id]] && p.sizes[selectedSizeMap[p.id]].sell) ? p.sizes[selectedSizeMap[p.id]].sell : p.sell;
+
+// Agar selected color ke paas apne sizes hain to wahi dikhayein, warna product ke default sizes
+const activeSizesObj = (activeColorObj && activeColorObj.sizes && Object.keys(activeColorObj.sizes).length)
+  ? activeColorObj.sizes
+  : (p.sizes || {});
+
+const avail = Object.entries(activeSizesObj).filter(([sz, obj]) => obj.qty > 0);
+if ((!selectedSizeMap[p.id] || !activeSizesObj[selectedSizeMap[p.id]] || activeSizesObj[selectedSizeMap[p.id]].qty <= 0) && avail.length > 0) {
+  selectedSizeMap[p.id] = avail[0][0];
+}
+const sizesHtml = Object.entries(activeSizesObj).map(([sz, obj]) => obj.qty > 0
+  ? `<span class="sz-badge clickable ${selectedSizeMap[p.id]===sz?'selected':''}" onclick="selectCardSize('${p.id}','${sz}')">${sz}</span>`
+  : `<span class="sz-badge out" title="Click to ask availability" onclick="askSizeOnWhatsApp('${p.name.replace(/'/g,"\\'")} (${selectedColorMap[p.id]||''})','${sz}')">${sz}</span>`
+).join('');
+    const displayRate = (selectedSizeMap[p.id] && activeSizesObj[selectedSizeMap[p.id]] && activeSizesObj[selectedSizeMap[p.id]].sell)
+  ? activeSizesObj[selectedSizeMap[p.id]].sell
+  : p.sell;
     const badgeHtml = p.badge ? `<span class="p-badge b-${p.badge}">${p.badge==='HOT'?'🔥 HOT DEAL':p.badge}</span>` : '';
     return `<div class="p-card">${badgeHtml}<button class="p-share-btn" title="Share karein" onclick="shareProductCard('${p.id}')">📤</button><div class="p-media">${m.type==='video'?`<video src="${m.src}" controls muted></video>`:`<img src="${displayMedia.src}">`}${media.length>1?`<button class="m-nav m-prev" onclick="slideCardMedia('${p.id}',-1,${media.length})">❮</button><button class="m-nav m-next" onclick="slideCardMedia('${p.id}',1,${media.length})">❯</button>`:''}</div><div class="p-info"><div class="p-cat">${p.cat}</div><div class="p-name">${p.name}</div><div class="p-price"><span class="p-sell">₹${displayRate}</span>${p.mrp>displayRate?`<span class="p-mrp">₹${p.mrp}</span><span class="p-off">${Math.round(((p.mrp-displayRate)/p.mrp)*100)}% off</span>`:''}</div>${colorSwatchesHtml}<div class="sizes-row">${sizesHtml}</div>${avail.length?`<div class="card-actions"><button style="color:#fff;" onclick="addToCart('${p.id}')">+ Cart</button><button style="color:#fff;" onclick="orderOnWhatsApp('${p.id}')">💬 Order</button></div>`:`<button class="btn-wa" style="width:100%;margin-top:8px;padding:7px;border:none;border-radius:8px;background:#f59e0b;color:#fff;font-weight:700;cursor:pointer;" onclick="askSizeOnWhatsApp('${p.name.replace(/'/g,"\\'")}','Any')">🔔 Notify / Size Puchhein</button>`}</div></div>`;
   }).join('');
@@ -1509,6 +1563,17 @@ function renderProdMediaPreview() { document.getElementById('pMediaPreview').inn
 function saveProduct() {
   const name = document.getElementById('pName').value.trim(); if (!name) return alert('Product name likhein');
   const id = document.getElementById('editProdId').value || 'P' + Date.now().toString().slice(-4);
+  // Agar colors ke alag-alag sizes add kiye hain to main sizes ka total automatic sync karein
+  let finalSizes = tempSizes;
+  if (tempColors.length > 0 && tempColors.some(c => c.sizes && Object.keys(c.sizes).length > 0)) {
+    finalSizes = {};
+    tempColors.forEach(c => {
+      Object.entries(c.sizes || {}).forEach(([sz, o]) => {
+        if (!finalSizes[sz]) finalSizes[sz] = { qty: 0, sell: o.sell || Number(document.getElementById('pSell').value) || 0, barcode: o.barcode || '' };
+        finalSizes[sz].qty += Number(o.qty) || 0;
+      });
+    });
+  }
   const obj = { id, name, cat: document.getElementById('pCat').value, badge: document.getElementById('pBadge').value, cost: Number(document.getElementById('pCost').value)||0, mrp: Number(document.getElementById('pMrp').value)||0, sell: Number(document.getElementById('pSell').value)||0, media: tempProdMedia, colors: tempColors, sizes: tempSizes };
   const idx = db.products.findIndex(p => p.id === id); if (idx >= 0) db.products[idx] = obj; else db.products.push(obj);
   resetProductForm(); saveDB();
