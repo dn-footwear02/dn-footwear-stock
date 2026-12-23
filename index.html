@@ -1521,6 +1521,33 @@ function editProduct(id) {
 renderColorVariantsPreview();
 }
 function deleteProduct(id) { if (!confirm('Delete karein?')) return; db.products = db.products.filter(p => p.id !== id); saveDB(); }
+  function moveProduct(id, dir) {
+  const idx = db.products.findIndex(p => p.id === id);
+  if (idx < 0) return;
+  const q = (document.getElementById('adminStockSearch')?.value || '').toLowerCase().trim();
+  const cat = document.getElementById('adminStockCat')?.value || 'All';
+  const visibleList = db.products.filter(p => {
+    if (cat !== 'All' && p.cat !== cat) return false;
+    if (q && !p.name.toLowerCase().includes(q) && !(p.id || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+  const vIdx = visibleList.findIndex(p => p.id === id);
+  const targetVIdx = vIdx + dir;
+  if (targetVIdx < 0 || targetVIdx >= visibleList.length) return;
+  const realTargetIdx = db.products.findIndex(p => p.id === visibleList[targetVIdx].id);
+  const temp = db.products[idx];
+  db.products[idx] = db.products[realTargetIdx];
+  db.products[realTargetIdx] = temp;
+  saveDB();
+}
+
+function moveProductToTop(id) {
+  const idx = db.products.findIndex(p => p.id === id);
+  if (idx <= 0) return;
+  const [item] = db.products.splice(idx, 1);
+  db.products.unshift(item);
+  saveDB();
+}
 function resetProductForm() { document.getElementById('editProdId').value=''; document.getElementById('pName').value=''; document.getElementById('pBadge').value=''; document.getElementById('pCost').value=0; document.getElementById('pMrp').value=0; document.getElementById('pSell').value=0; tempProdMedia=[]; renderProdMediaPreview(); buildSizeInputs(); tempColors = [];
 renderColorVariantsPreview(); }
 let adminStockViewMode = localStorage.getItem('DN_ADMIN_STOCK_VIEW') || 'table';
@@ -1577,6 +1604,9 @@ function renderAdminStock() {
       <td>K: ₹${p.cost} | MRP: ₹${p.mrp} | B: ₹${p.sell}</td>
       <td>${szStr || 'Out of Stock'}</td>
       <td style="white-space:nowrap;">
+      <button class="btn btn-outline btn-sm" title="Top" onclick="moveProductToTop('${p.id}')">⏫</button>
+<button class="btn btn-outline btn-sm" title="Up" onclick="moveProduct('${p.id}', -1)">⬆</button>
+<button class="btn btn-outline btn-sm" title="Down" onclick="moveProduct('${p.id}', 1)">⬇</button>
         <button class="btn btn-primary btn-sm" onclick="editProduct('${p.id}')">Edit</button>
         <button class="btn btn-accent btn-sm" onclick="copyProduct('${p.id}')">Copy</button>
         <button class="btn btn-red btn-sm" onclick="deleteProduct('${p.id}')">Del</button>
@@ -1611,6 +1641,11 @@ function renderAdminStock() {
           <small style="color:#475569; font-weight:600;">Kharid: ₹${p.cost} | ID: ${p.id}</small>
           <div class="sizes-row">${szStr || '<small style="color:#dc2626;">Out of Stock</small>'}</div>
           <div style="display:flex; gap:4px; margin-top:8px;">
+          <div style="display:flex; gap:4px; margin-top:6px;">
+  <button class="btn btn-outline btn-sm" style="flex:1;" onclick="moveProductToTop('${p.id}')">⏫ Top</button>
+  <button class="btn btn-outline btn-sm" style="flex:1;" onclick="moveProduct('${p.id}', -1)">⬆ Up</button>
+  <button class="btn btn-outline btn-sm" style="flex:1;" onclick="moveProduct('${p.id}', 1)">⬇ Down</button>
+</div>
             <button class="btn btn-primary btn-sm" style="flex:1;" onclick="editProduct('${p.id}')">Edit</button>
             <button class="btn btn-accent btn-sm" style="flex:1;" onclick="copyProduct('${p.id}')">Copy</button>
             <button class="btn btn-red btn-sm" style="flex:1;" onclick="deleteProduct('${p.id}')">Del</button>
